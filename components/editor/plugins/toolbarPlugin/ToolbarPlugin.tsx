@@ -327,10 +327,7 @@ export default function ToolbarPlugin({
       }
 
       // 4. Inline Typography (Font Family, Font Size, Font Color, Background Color)
-      updateToolbarState(
-        "fontColor",
-        $getSelectionStyleValueForProperty(selection, "color", "#000000"),
-      );
+      updateToolbarState("fontColor", $getSelectionStyleValueForProperty(selection, "color", ""));
       updateToolbarState(
         "bgColor",
         $getSelectionStyleValueForProperty(selection, "background-color", ""),

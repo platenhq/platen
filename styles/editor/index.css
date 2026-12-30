@@ -676,6 +676,28 @@ pre::-webkit-scrollbar-thumb {
   }
 }
 
+/* Black text is the default colour, so on the dark page it follows the theme like uncoloured text.
+   Black on a highlight or a coloured cell stays black. The editor writes a space after the colon;
+   saved HTML in thumbnails has none. */
+@media screen {
+  .dark
+    :is(.editor-input, .document-thumbnail)
+    :is(
+      [style^="color: rgb(0, 0, 0)"],
+      [style*="; color: rgb(0, 0, 0)"],
+      [style^="color:rgb(0, 0, 0)"],
+      [style*=";color:rgb(0, 0, 0)"],
+      [style^="color: black"],
+      [style*="; color: black"],
+      [style^="color:black"],
+      [style*=";color:black"]
+    ):not([style*="background-color"]:not([style*="background-color: transparent"])):not(
+      [style*="background-color"]:not([style*="background-color: transparent"]) *
+    ) {
+    color: inherit !important;
+  }
+}
+
 /* In the "Pages" view the gap between pages already shows a page break, so its label is hidden
    unless the viewer turns it on (View > Show page breaks). Shown, it lies over the page without
    taking space: a label too tall for the page's last line would move to the next page and push

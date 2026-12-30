@@ -118,6 +118,7 @@ export interface CustomColorPickerProps {
   onSelectColor: (color: string | null) => void;
   showNoneOption?: boolean;
   noneLabel?: string;
+  noneIcon?: React.ReactNode;
   onClose?: () => void;
   onOpenCustomModal?: () => void;
   headerSlot?: React.ReactNode;
@@ -130,6 +131,7 @@ export default function CustomColorPicker({
   onSelectColor,
   showNoneOption = false,
   noneLabel = "None",
+  noneIcon = <Ban size={14} className="text-red-500" />,
   onClose,
   onOpenCustomModal,
   headerSlot,
@@ -175,7 +177,7 @@ export default function CustomColorPicker({
     >
       {headerSlot && <div className="mb-2.5">{headerSlot}</div>}
 
-      {/* Optional "None / Transparent" option (used for Highlight Background) */}
+      {/* Optional "no colour" option: no highlight, or text in the theme's own colour */}
       {showNoneOption && (
         <div className="border-border mb-2.5 border-b pb-2">
           <button
@@ -188,7 +190,7 @@ export default function CustomColorPicker({
                 : "text-foreground"
             }`}
           >
-            <Ban size={14} className="text-red-500" />
+            {noneIcon}
             <span>{noneLabel}</span>
           </button>
         </div>
