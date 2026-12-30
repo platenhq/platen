@@ -15,7 +15,7 @@ const ActiveCollaborators = () => {
       {collaborators.map(({ id, avatar, name, color }) => (
         <li
           key={id}
-          className="relative transition-transform duration-200 hover:z-10 hover:scale-110"
+          className="relative list-none transition-transform duration-200 hover:z-10 hover:scale-110"
         >
           <Image
             src={avatar}
