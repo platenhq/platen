@@ -32,6 +32,8 @@ export interface PageLayoutConfig {
   zoomFactor: number; // 0.5, 1.0, 1.5, etc.
   width: number; // in pixels
   minHeight: number; // in pixels
+  /** Width between the margins of the document's paper, the same in every view. */
+  contentWidth: number; // in pixels
   paddingX: number; // in pixels
   paddingY: number; // in pixels
   isPageless: boolean;
@@ -218,13 +220,14 @@ export function DocumentLayoutProvider({
       zoomFactor,
       width: sizeSpec.width,
       minHeight: sizeSpec.height,
+      contentWidth: PAGE_SIZE_SPECS[pageSetup.pageSize].width - marginSpec.padX * 2,
       paddingX: isPageless ? 48 : marginSpec.padX,
       paddingY: isPageless ? 32 : marginSpec.padY,
       isPageless,
       viewMode,
       isPagedEngine,
     };
-  }, [pageSize, margins, zoom, zoomFactor, viewMode]);
+  }, [pageSize, pageSetup.pageSize, margins, zoom, zoomFactor, viewMode]);
 
   // Keep CSS Variables on :root synchronized
   useEffect(() => {
