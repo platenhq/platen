@@ -12,8 +12,26 @@ async function bestEffort(label: string, write: () => Promise<unknown>): Promise
   try {
     await write();
   } catch (error) {
-    console.error(`[db] ${label} failed:`, error);
+    console.error(`[db] ${label} failed: ${describeDbError(error)}`);
   }
+}
+
+/**
+ * A database error in one line. A failed query's error carries the whole query and its values,
+ * which for a snapshot is the entire document, so only the first line of each message is kept,
+ * followed by what caused it (for example "getaddrinfo EAI_AGAIN" when the network is down).
+ */
+function describeDbError(error: unknown): string {
+  const parts: string[] = [];
+  let current: unknown = error;
+  while (current instanceof Error && parts.length < 5) {
+    const line = current.message.split("\n")[0];
+    parts.push(line.length > 160 ? `${line.slice(0, 160)}…` : line);
+    const next: unknown =
+      current.cause ?? (current as Error & { sourceError?: unknown }).sourceError;
+    current = next;
+  }
+  return parts.length > 0 ? parts.join(" ← ") : String(error);
 }
 
 export async function recordDocumentCreated(input: {
@@ -117,7 +135,7 @@ export async function getDocumentPreviews(ids: string[]): Promise<Record<string,
       ]),
     );
   } catch (error) {
-    console.error("[db] reading document previews failed:", error);
+    console.error(`[db] reading document previews failed: ${describeDbError(error)}`);
     return {};
   }
 }
@@ -174,7 +192,7 @@ export async function searchDocumentRows(
     // Excerpts are shown on one or two lines
     return rows.map(({ id, excerpt }) => ({ id, excerpt: excerpt.replace(/\s+/g, " ").trim() }));
   } catch (error) {
-    console.error("[db] searching documents failed:", error);
+    console.error(`[db] searching documents failed: ${describeDbError(error)}`);
     return null;
   }
 }
