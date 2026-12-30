@@ -26,6 +26,23 @@
     that is what Liveblocks persists.
   - Prefer native `@lexical` utilities inside `editor.update()` over DOM workarounds.
   - Keep paragraph buffers around standalone blocks (tables, embeds) for caret navigation.
+  - Images live in figures (`nodes/FigureNode.tsx`): one block holding one image and its caption,
+    kept valid by `FigurePlugin`. Images from before figures stay inline and are not converted.
+    Normalize structure in node transforms, but skip updates tagged collaboration or historic (they
+    are not synced back to Liveblocks) and the run Lexical makes when a transform is registered.
+  - Image files upload to Vercel Blob through `app/api/uploads/route.ts` (write access, images
+    only, 10 MB); the document stores only the URL. Never store new images as base64 data: inline
+    images in pasted HTML are uploaded too. Deleting a document deletes its images (`lib/blob.ts`).
+  - Automatic changes to an image (an upload swapping its preview for the stored file, an older
+    image getting its size) are not undo steps: they go through `lib/collab/shared-images.ts`,
+    which writes to the shared Yjs document outside Lexical's undo history. It relies on how
+    `@lexical/yjs` stores decorator properties; check it again when upgrading Lexical. The shared
+    document comes from `getYjsProviderForRoom`, never Lexical's `yjsDocMap`, which loses it. Keep
+    `@liveblocks/yjs` at the same version as the other Liveblocks packages: a second copy breaks it.
+  - Table column widths are saved with the document, so they are computed from its paper and margins
+    (`layout.contentWidth`), never from the screen.
+  - While uploading, an image shows a local `blob:` preview, listed in the uploader's presence
+    (`uploadingImages`) so others can tell a running upload from one that never finished.
 - **Collaboration**: Liveblocks 3. The auth route `app/api/liveblocks-auth/route.ts` uses
   Clerk's `auth()`, never `currentUser()` (a network round trip on every connect). The
   Liveblocks `userId` is the user's **email**, and room access (`usersAccesses`) is keyed by
@@ -44,6 +61,8 @@
   `components/editor/PlatenEngineCanvas.tsx` wraps the editor in `PagedDocument`.
   - The engine never writes to the editor DOM. Do not add plugins that mutate the DOM or the
     document to paginate.
+  - `PagedDocument` gets `contentSelector=".editor-input"`: its default only matches an editable
+    editor, so a viewer's page would be measured wrongly.
   - Every element between `PagedDocument` and `.editor-input` must be a plain block: no
     `overflow`, `contain`, `float` or absolute positioning, and not a flex or grid item.
   - A block that must move to the next page whole (code, callout, image paragraph) needs
