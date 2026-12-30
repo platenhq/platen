@@ -634,6 +634,58 @@ pre::-webkit-scrollbar-thumb {
   user-select: none;
 }
 
+/* The height an image may take: the page's usable height, less room for its caption and spacing.
+   Registered as a length so scripts read it in pixels. */
+@property --editor-figure-media-max-height {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 4000px;
+}
+
+.editor-input {
+  --editor-figure-media-max-height: calc(var(--platen-usable-height, 4000px) - 5rem);
+}
+
+/* A figure: one image with its caption under it */
+.editor-figure {
+  margin: 1rem 0;
+}
+
+.editor-figure-caption {
+  position: relative;
+  margin-top: 0.5rem;
+  text-align: center;
+  font-size: 0.875em;
+  /* Readable on both themes: the darker grey on white, the lighter grey in dark mode */
+  color: var(--muted);
+}
+
+/* Prompt in an empty caption, for editors on screen only */
+@media screen {
+  .editor-input[contenteditable="true"] .editor-figure-caption:has(> br:only-child)::before {
+    content: "Add a caption";
+    /* The engine gives every empty line a 1px marker in this same slot; this prompt replaces it
+       (a caption sits inside its figure, out of reach of the page-gap floats it is for) */
+    display: block;
+    width: auto;
+    position: absolute;
+    inset: 0;
+    text-align: center;
+    opacity: 0.6;
+    pointer-events: none;
+  }
+}
+
+/* Where a dragged image will land */
+.editor-drop-line {
+  position: fixed;
+  z-index: 50;
+  height: 3px;
+  border-radius: 2px;
+  background-color: var(--primary);
+  pointer-events: none;
+}
+
 /* -------------- PLATEN ENGINE MULTI-SHEET CANVAS --------------- */
 .platen-engine-canvas {
   width: 100%;
@@ -650,7 +702,9 @@ pre::-webkit-scrollbar-thumb {
   box-sizing: border-box;
 }
 
-/* The wrapper moves with its image instead of stretching across the page gap */
+/* A figure moves to the next page whole, with its caption; so does an image paragraph from before
+   figures */
+.platen-engine-canvas .editor-figure,
 .platen-engine-canvas .editor-paragraph:has(> .editor-image-wrapper) {
   display: flow-root;
   width: 100%;

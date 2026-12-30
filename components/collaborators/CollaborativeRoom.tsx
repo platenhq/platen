@@ -150,7 +150,7 @@ const CollaborativeRoom = ({
   return (
     <RoomProvider
       id={roomId}
-      initialPresence={{ cursor: null }}
+      initialPresence={{ cursor: null, uploadingImages: [] }}
       // Also fills in the page setup of existing documents the first time an editor opens them
       initialStorage={() => ({ pageSetup: new LiveObject(DEFAULT_PAGE_SETUP) })}
     >

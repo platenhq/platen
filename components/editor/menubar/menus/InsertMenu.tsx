@@ -11,6 +11,8 @@ import { INSERT_CALLOUT_COMMAND, CalloutType } from "@/components/editor/nodes/C
 import { INSERT_YOUTUBE_COMMAND } from "@/components/editor/nodes/YouTubeNode";
 import { INSERT_TWEET_COMMAND } from "@/components/editor/nodes/TweetNode";
 import { INSERT_IMAGE_COMMAND, InsertImagePayload } from "@/components/editor/nodes/ImageNode";
+import { INSERT_IMAGE_FILES_COMMAND } from "@/components/editor/plugins/ImagesPlugin";
+import { IMAGE_UPLOAD_TYPES } from "@/lib/uploads";
 import MediaEmbedModal from "@/components/editor/modals/MediaEmbedModal";
 import InsertImageModal from "@/components/editor/modals/InsertImageModal";
 import {
@@ -94,46 +96,12 @@ export const InsertMenu: React.FC<InsertMenuProps> = ({ disabled }) => {
     editor.dispatchCommand(INSERT_IMAGE_COMMAND, payload);
   };
 
+  // Uploads the chosen images to storage and inserts each in its own figure
   const handleDirectFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      if (!file.type.startsWith("image/")) return;
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const result = event.target?.result as string;
-        if (result) {
-          const img = new Image();
-          img.onload = () => {
-            let initialWidth: number | "inherit" = "inherit";
-            let initialHeight: number | "inherit" = "inherit";
-
-            // Large images (wider than 500px) use "inherit" so the wrapper's
-            // maxWidth: 100% fills the page exactly \u2014 same as Google Docs.
-            // Small images (icons, logos) render at their natural pixel size.
-            // The first resize drag will commit exact px dimensions to the AST.
-            if (img.naturalWidth <= 500) {
-              initialWidth = img.naturalWidth;
-              initialHeight = img.naturalHeight;
-            }
-            // else: both remain "inherit" \u2014 CSS handles the sizing
-
-            const cleanName = file.name.replace(/\.[^/.]+$/, "");
-            editor.dispatchCommand(INSERT_IMAGE_COMMAND, {
-              src: result,
-              altText: cleanName || "Uploaded image",
-              width: initialWidth,
-              height: initialHeight,
-              maxWidth: 800,
-              alignment: "center",
-            });
-          };
-          img.src = result;
-        }
-      };
-      reader.readAsDataURL(file);
-      // Reset input value so re-selecting same file works
-      e.target.value = "";
-    }
+    const files = Array.from(e.target.files ?? []);
+    if (files.length > 0) editor.dispatchCommand(INSERT_IMAGE_FILES_COMMAND, files);
+    // Reset input value so re-selecting same file works
+    e.target.value = "";
   };
 
   return (
@@ -142,7 +110,8 @@ export const InsertMenu: React.FC<InsertMenuProps> = ({ disabled }) => {
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+        accept={IMAGE_UPLOAD_TYPES.join(",")}
+        multiple
         onChange={handleDirectFileInputChange}
         className="hidden"
       />
