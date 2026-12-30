@@ -32,7 +32,7 @@ const Collaborator = ({ roomId, email, creatorId, collaborator, user }: Collabor
   };
 
   return (
-    <li className="flex items-center justify-between gap-3 py-2.5">
+    <li className="flex list-none items-center justify-between gap-3 py-2.5">
       <div className="flex items-center gap-3 overflow-hidden">
         <Image
           src={collaborator.avatar}

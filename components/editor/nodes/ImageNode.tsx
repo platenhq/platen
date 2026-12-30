@@ -1,9 +1,15 @@
 "use client";
 
-import React, { JSX, useCallback, useEffect, useRef, useState } from "react";
+import React, { JSX, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   $applyNodeReplacement,
+  $createNodeSelection,
+  $createParagraphNode,
   $getNodeByKey,
+  $getRoot,
+  $getSelection,
+  $isElementNode,
+  $isNodeSelection,
   CLICK_COMMAND,
   COMMAND_PRIORITY_LOW,
   DecoratorNode,
@@ -13,7 +19,9 @@ import {
   EditorConfig,
   KEY_BACKSPACE_COMMAND,
   KEY_DELETE_COMMAND,
+  $setSelection,
   LexicalCommand,
+  LexicalEditor,
   LexicalNode,
   NodeKey,
   SerializedLexicalNode,
@@ -22,17 +30,24 @@ import {
 } from "lexical";
 import { useLexicalNodeSelection } from "@lexical/react/useLexicalNodeSelection";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { useLexicalEditable } from "@lexical/react/useLexicalEditable";
 import { mergeRegister } from "@lexical/utils";
 import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  ImageOff,
+  LoaderCircle,
   Maximize2,
   Minimize2,
   Square,
   Trash2,
 } from "lucide-react";
+import { useOthers } from "@liveblocks/react/suspense";
 import { useToolbarState } from "@/context/ToolbarContext";
+import { useSharedImageUpdater } from "@/lib/collab/shared-images";
+import { imageUploadProblem } from "@/lib/uploads";
+import { $isFigureNode } from "./FigureNode";
 
 export type ImageAlignment = "left" | "center" | "right";
 export type ImageObjectFit = "fill" | "contain" | "cover";
@@ -63,6 +78,145 @@ export interface InsertImagePayload {
 export const INSERT_IMAGE_COMMAND: LexicalCommand<InsertImagePayload> =
   createCommand("INSERT_IMAGE_COMMAND");
 
+/** Drag data type carrying the key of an image being moved to another place in the document. */
+export const IMAGE_DRAG_TYPE = "application/x-platen-image";
+
+/**
+ * Local previews (blob: URLs) of images this tab is uploading. An image whose src is a blob: URL
+ * not in this set is being uploaded by another collaborator, or its upload never finished.
+ */
+export const localImagePreviews = new Set<string>();
+
+/**
+ * The stored file each finished upload of this tab ended up as, keyed by its preview. Undo and redo
+ * can bring back a copy of an image from before its upload finished; it shows the stored file, and
+ * ImagesPlugin points it there in the document.
+ */
+export const storedImageUrls = new Map<string, string>();
+
+/** How far this tab's upload of a preview has got, and whether it is waiting for the network. */
+export interface UploadStatus {
+  percentage: number;
+  waitingForConnection: boolean;
+}
+
+const uploadStatuses = new Map<string, UploadStatus>();
+const uploadStatusListeners = new Set<() => void>();
+
+/** Records an upload's progress for its badge; null once the upload is over. */
+export function setUploadStatus(preview: string, status: UploadStatus | null): void {
+  if (status) uploadStatuses.set(preview, status);
+  else uploadStatuses.delete(preview);
+  uploadStatusListeners.forEach((listener) => listener());
+}
+
+export function getUploadStatus(preview: string): UploadStatus | null {
+  return uploadStatuses.get(preview) ?? null;
+}
+
+const subscribeToUploadStatus = (listener: () => void) => {
+  uploadStatusListeners.add(listener);
+  return () => uploadStatusListeners.delete(listener);
+};
+
+function useUploadStatus(src: string): UploadStatus | null {
+  return useSyncExternalStore(
+    subscribeToUploadStatus,
+    () => uploadStatuses.get(src) ?? null,
+    () => null,
+  );
+}
+
+/**
+ * Images pasted as inline data (from Google Docs, Word or a web page), turned into local previews
+ * while the paste is imported and waiting for ImagesPlugin to upload them, keyed by preview.
+ */
+export const pendingPastedImages = new Map<string, File>();
+
+/** Notices for pasted inline images that could not be kept, for ImagesPlugin to show. */
+export const refusedPastedImages: string[] = [];
+
+function dataUrlToFile(dataUrl: string): File | null {
+  const match = /^data:([^;,]*)((?:;[^;,]*)*),([\s\S]*)$/.exec(dataUrl);
+  if (!match) return null;
+  const [, type, params, data] = match;
+  try {
+    const bytes = params.includes(";base64")
+      ? Uint8Array.from(atob(data), (char) => char.charCodeAt(0))
+      : new TextEncoder().encode(decodeURIComponent(data));
+    return new File([bytes], "", { type: type || "application/octet-stream" });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Turns a pasted inline image into a local preview queued for upload, so its data never enters
+ * the document. Returns the preview, or null when the image cannot be uploaded (with a notice).
+ */
+function queuePastedImage(dataUrl: string): string | null {
+  const file = dataUrlToFile(dataUrl);
+  const problem = file ? imageUploadProblem(file) : "A pasted image could not be read.";
+  if (!file || problem) {
+    refusedPastedImages.push(problem ?? "A pasted image could not be read.");
+    return null;
+  }
+  const preview = URL.createObjectURL(file);
+  localImagePreviews.add(preview);
+  pendingPastedImages.set(preview, file);
+  return preview;
+}
+
+/** Removes an image together with its figure and caption, keeping the caret nearby. */
+export function $removeImage(node: ImageNode): void {
+  const parent = node.getParent();
+  const block = $isFigureNode(parent) ? parent : node;
+  const next = block.getNextSibling();
+  const previous = block.getPreviousSibling();
+  block.remove();
+
+  if ($isElementNode(next)) {
+    next.selectStart();
+  } else if ($isElementNode(previous)) {
+    previous.selectEnd();
+  } else if (block === parent) {
+    const paragraph = $createParagraphNode();
+    $getRoot().append(paragraph);
+    paragraph.select();
+  } else if (parent && parent.getChildrenSize() === 0) {
+    parent.select();
+  }
+}
+
+/**
+ * The size an image gets in the document: its natural size, shrunk to fit the page width and the
+ * room a figure has on one page, keeping its aspect ratio.
+ */
+export function fitImageSize(
+  natural: { width: number; height: number },
+  bounds: { width: number; height: number },
+): { width: number; height: number } {
+  const ratio = natural.width / (natural.height || 1);
+  let width = Math.min(natural.width, bounds.width);
+  let height = width / ratio;
+  if (height > bounds.height) {
+    height = bounds.height;
+    width = height * ratio;
+  }
+  return { width: Math.round(width), height: Math.round(height) };
+}
+
+/** Page width and figure height available to images, measured from the editor's DOM. */
+export function measureImageBounds(element: HTMLElement): { width: number; height: number } {
+  const style = getComputedStyle(element);
+  const maxHeight = parseFloat(style.getPropertyValue("--editor-figure-media-max-height"));
+  const paddingX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+  return {
+    width: Math.max(element.clientWidth - (paddingX || 0), MIN_IMAGE_DIMENSION),
+    height: Number.isFinite(maxHeight) && maxHeight > 0 ? maxHeight : 4000,
+  };
+}
+
 // Official Lexical bitmask direction encoding
 const Direction = {
   east: 1 << 0, // 1
@@ -75,6 +229,29 @@ const MIN_IMAGE_DIMENSION = 60;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
+}
+
+/**
+ * How an image is selected: on its own (clicked), as part of a selection running through it (like
+ * the text around it), or not at all.
+ */
+function $imageSelection(nodeKey: NodeKey): "image" | "range" | null {
+  if (!$getNodeByKey(nodeKey)?.isSelected()) return null;
+  return $isNodeSelection($getSelection()) ? "image" : "range";
+}
+
+function useImageSelection(editor: LexicalEditor, nodeKey: NodeKey): "image" | "range" | null {
+  const [selection, setSelection] = useState(() =>
+    editor.getEditorState().read(() => $imageSelection(nodeKey)),
+  );
+  useEffect(
+    () =>
+      editor.registerUpdateListener(({ editorState }) =>
+        setSelection(editorState.read(() => $imageSelection(nodeKey))),
+      ),
+    [editor, nodeKey],
+  );
+  return selection;
 }
 
 interface ImageComponentProps {
@@ -98,13 +275,52 @@ function ImageComponent({
   objectFit,
 }: ImageComponentProps) {
   const [editor] = useLexicalComposerContext();
-  const [isSelected, setSelected, clearSelection] = useLexicalNodeSelection(nodeKey);
+  const [, setSelected, clearSelection] = useLexicalNodeSelection(nodeKey);
+  const selection = useImageSelection(editor, nodeKey);
+  // Only an image selected on its own has handles and a toolbar, and handles Delete itself; within
+  // a longer selection it is highlighted and deleted with the rest
+  const isSelected = selection === "image";
   const { updateToolbarState } = useToolbarState();
   const imageRef = useRef<HTMLImageElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
 
   const [isResizing, setIsResizing] = useState(false);
+  const updateSharedImages = useSharedImageUpdater();
+  const isEditable = useLexicalEditable();
+  const uploadStatus = useUploadStatus(src);
+
+  // A stored image that failed to load (the network dropped) tries again once back online
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
+  useEffect(() => {
+    if (!loadFailed) return;
+    const retry = () => {
+      setLoadFailed(false);
+      setLoadAttempt((attempt) => attempt + 1);
+    };
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [loadFailed]);
+
+  // The collaborator uploading this image, when its preview belongs to another tab
+  const uploader = useOthers((others) =>
+    src.startsWith("blob:")
+      ? (others.find((other) => other.presence.uploadingImages?.includes(src))?.info.name ?? null)
+      : null,
+  );
+
+  // The caption's height: the image leaves room for it, so the figure always fits on one page
+  const [captionHeight, setCaptionHeight] = useState(0);
+  useEffect(() => {
+    const caption = wrapperRef.current?.closest("figure")?.querySelector(":scope > figcaption");
+    if (!caption) return;
+    const observer = new ResizeObserver(([entry]) => setCaptionHeight(entry.contentRect.height));
+    observer.observe(caption);
+    return () => observer.disconnect();
+  }, []);
+  // The page's usable height less the caption, the caption's spacing and the figure's margins
+  const mediaMaxHeight = `min(var(--editor-figure-media-max-height, 4000px), calc(var(--platen-usable-height, 4000px) - 3rem - ${captionHeight}px))`;
 
   useEffect(() => {
     if (isSelected) {
@@ -135,6 +351,7 @@ function ImageComponent({
     startX: number;
     startY: number;
     maxHeight: number;
+    scale: number;
   }>({
     currentHeight: 0,
     currentWidth: 0,
@@ -146,6 +363,7 @@ function ImageComponent({
     startX: 0,
     startY: 0,
     maxHeight: 4000,
+    scale: 1,
   });
 
   // ── CLICK HANDLER ───────────────────────────────────────────────────────────
@@ -185,13 +403,7 @@ function ImageComponent({
         event.preventDefault();
         editor.update(() => {
           const node = $getNodeByKey(nodeKey);
-          if ($isImageNode(node)) {
-            const parent = node.getParent();
-            node.remove();
-            if (parent && parent.getChildrenSize() === 0) {
-              parent.select();
-            }
-          }
+          if ($isImageNode(node)) $removeImage(node);
         });
         return true;
       }
@@ -254,20 +466,24 @@ function ImageComponent({
       const wrapperEl = wrapperRef.current;
       if (!wrapperEl) return;
 
-      // Measure the wrapper's CURRENT rendered dimensions (not the React props)
-      const { width: startWidth, height: startHeight } = wrapperEl.getBoundingClientRect();
+      // Measure the wrapper's CURRENT rendered dimensions (not the React props). A zoomed page is
+      // scaled on screen, while sizes are set in the page's own pixels: on-screen sizes and
+      // pointer movement are divided by the zoom.
+      const rect = wrapperEl.getBoundingClientRect();
+      const scale = wrapperEl.offsetWidth > 0 ? rect.width / wrapperEl.offsetWidth || 1 : 1;
+      const startWidth = rect.width / scale;
+      const startHeight = rect.height / scale;
 
       // Use the wrapper's immediate parent (the outer flex div with w-full).
       // Its clientWidth = exact printable content-area width — no padding guesswork.
       const contentAreaWidth = wrapperEl.parentElement?.clientWidth ?? 700;
       const maxWidth = contentAreaWidth;
 
-      // In paged mode, clamp image height to usable page height to prevent infinite page expansion
-      const rawUsableHeight =
-        getComputedStyle(wrapperEl).getPropertyValue("--platen-usable-height");
-      const parsedUsableHeight = parseFloat(rawUsableHeight);
-      const maxHeight =
-        Number.isFinite(parsedUsableHeight) && parsedUsableHeight > 0 ? parsedUsableHeight : 4000;
+      // In paged mode, an image and its caption must fit on one page
+      const maxHeight = Math.min(
+        measureImageBounds(wrapperEl).height,
+        parseFloat(getComputedStyle(wrapperEl).maxHeight) || Infinity,
+      );
 
       // Commit current rendered dimensions as px on the wrapper immediately.
       // This converts 'auto' to a concrete pixel value before drag begins.
@@ -285,6 +501,7 @@ function ImageComponent({
       pos.startY = event.clientY;
       pos.direction = direction;
       pos.maxHeight = maxHeight;
+      pos.scale = scale;
       pos.isResizing = true;
 
       // Set drag cursor on body
@@ -322,7 +539,7 @@ function ImageComponent({
         if (isHorizontal && isVertical) {
           // ── CORNER: aspect-ratio locked ──────────────────────────────────────
           // diff = distance dragged in X; negate for east-facing corners
-          let diff = p.startX - moveEvent.clientX;
+          let diff = (p.startX - moveEvent.clientX) / p.scale;
           if (p.direction & Direction.east) diff = -diff;
 
           let newWidth = clamp(p.startWidth + diff, MIN_IMAGE_DIMENSION, maxWidth);
@@ -338,7 +555,7 @@ function ImageComponent({
           p.currentHeight = newHeight;
         } else if (isVertical) {
           // ── N/S EDGE: height only (width stays startWidth) ───────────────────
-          let diff = p.startY - moveEvent.clientY;
+          let diff = (p.startY - moveEvent.clientY) / p.scale;
           if (p.direction & Direction.south) diff = -diff;
 
           const newHeight = clamp(p.startHeight + diff, MIN_IMAGE_DIMENSION, p.maxHeight);
@@ -347,7 +564,7 @@ function ImageComponent({
           p.currentWidth = p.startWidth;
         } else {
           // ── E/W EDGE: width only (height stays startHeight) ──────────────────
-          let diff = p.startX - moveEvent.clientX;
+          let diff = (p.startX - moveEvent.clientX) / p.scale;
           if (p.direction & Direction.east) diff = -diff;
 
           const newWidth = clamp(p.startWidth + diff, MIN_IMAGE_DIMENSION, maxWidth);
@@ -377,11 +594,15 @@ function ImageComponent({
         // Small delay prevents the deselect-on-click-outside from firing
         setTimeout(() => setIsResizing(false), 200);
 
-        // Commit final dimensions to the Lexical AST
+        // Commit final dimensions to the Lexical AST, keeping the image selected so its handles
+        // stay for the next adjustment
         editor.update(() => {
           const node = $getNodeByKey(nodeKey);
           if ($isImageNode(node)) {
             node.setWidthAndHeight(finalW, finalH);
+            const selection = $createNodeSelection();
+            selection.add(nodeKey);
+            $setSelection(selection);
           }
         });
       };
@@ -412,11 +633,7 @@ function ImageComponent({
     e.stopPropagation();
     editor.update(() => {
       const node = $getNodeByKey(nodeKey);
-      if ($isImageNode(node)) {
-        const parent = node.getParent();
-        node.remove();
-        if (parent && parent.getChildrenSize() === 0) parent.select();
-      }
+      if ($isImageNode(node)) $removeImage(node);
     });
   };
 
@@ -430,7 +647,8 @@ function ImageComponent({
         ? "justify-end"
         : "justify-center";
 
-  const isFocused = isSelected || isResizing;
+  // Only editors see the outline, handles and toolbar; a viewer's click changes nothing
+  const isFocused = isEditable && (isSelected || isResizing);
 
   /**
    * HEIGHT-INHERIT vs FIXED-HEIGHT rendering:
@@ -448,9 +666,66 @@ function ImageComponent({
   const hasFixedHeight = height !== "inherit";
   const isControlled = hasFixedHeight || isResizing;
 
+  // An image another collaborator is uploading, or whose upload never finished (its tab closed)
+  if (src.startsWith("blob:") && !localImagePreviews.has(src)) {
+    return (
+      <div className="flex w-full justify-center select-none" contentEditable={false}>
+        <div
+          ref={wrapperRef}
+          className={`bg-surface-secondary text-muted flex max-w-full flex-col items-center justify-center gap-2 rounded-md text-xs ${
+            isFocused ? "outline outline-offset-1 outline-blue-600" : ""
+          }`}
+          style={{
+            width: width === "inherit" ? "100%" : `${width}px`,
+            height: height === "inherit" ? "12rem" : `${height}px`,
+            maxWidth: "100%",
+            maxHeight: mediaMaxHeight,
+          }}
+        >
+          {uploader ? (
+            <LoaderCircle className="size-5 animate-spin" />
+          ) : (
+            <ImageOff className="size-5" />
+          )}
+          <span className="px-4 text-center">
+            {uploader ? `Uploading… (${uploader})` : "This image's upload didn't finish"}
+          </span>
+          {!uploader && isEditable && (
+            <button
+              type="button"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={onDelete}
+              className="border-border bg-surface text-foreground hover:bg-surface-secondary rounded-md border px-2.5 py-1 font-medium print:hidden"
+            >
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const isUploading = localImagePreviews.has(src);
+
+  // Images inserted before sizes were set at insert get one once loaded, so they stay put
+  const onImageLoad = () => {
+    const image = imageRef.current;
+    const root = editor.getRootElement();
+    if (width !== "inherit" || !image || !root || !editor.isEditable()) return;
+    const size = fitImageSize(
+      { width: image.naturalWidth, height: image.naturalHeight },
+      measureImageBounds(root),
+    );
+    // Not an undo step, so undo never brings back the unsized image
+    updateSharedImages((shared) => shared.src === src && shared.width === "inherit", {
+      __width: size.width,
+      __height: size.height,
+    });
+  };
+
   return (
     <div
-      className={`group relative my-4 flex w-full max-w-full select-none ${alignmentClass}`}
+      className={`group relative flex w-full max-w-full ${alignmentClass}`}
       contentEditable={false}
     >
       {/* ── WRAPPER: the ONLY element that carries pixel dimensions ── */}
@@ -464,26 +739,59 @@ function ImageComponent({
         style={{
           width: width === "inherit" ? "auto" : `${width}px`,
           height: height === "inherit" ? "auto" : `${height}px`,
-          // maxWidth keeps the image inside the page on first insert
-          maxWidth: "100%",
-          maxHeight: "var(--platen-usable-height, none)",
+          // maxWidth keeps the image inside the page on first insert; a sized image capped by
+          // the height below narrows with it, so it keeps its proportions
+          maxWidth:
+            typeof width === "number" && typeof height === "number"
+              ? `min(100%, calc(${mediaMaxHeight} * ${width / height}))`
+              : "100%",
+          // The image and its caption fit on one page
+          maxHeight: mediaMaxHeight,
         }}
       >
         {/* ── IMAGE FRAME: clips overflow for cover/fill objectFit ── */}
         <div className={`w-full ${isControlled ? "h-full overflow-hidden" : ""}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            key={loadAttempt}
             ref={imageRef}
             src={src}
             alt={altText}
-            draggable={false}
-            className="block w-full cursor-pointer"
+            draggable={isEditable && !isUploading}
+            onDragStart={(event) => {
+              event.dataTransfer.setData(IMAGE_DRAG_TYPE, nodeKey);
+              event.dataTransfer.effectAllowed = "move";
+            }}
+            onLoad={onImageLoad}
+            onError={() => setLoadFailed(!src.startsWith("blob:"))}
+            className={`block cursor-pointer selection:bg-transparent ${
+              isControlled ? "w-full" : "w-auto max-w-full"
+            } ${isUploading ? "opacity-60" : ""}`}
             style={{
               height: isControlled ? "100%" : "auto",
+              maxHeight: isControlled ? undefined : mediaMaxHeight,
               objectFit: objectFit,
             }}
           />
         </div>
+
+        {/* Highlighted like the selected text around it */}
+        {selection === "range" && (
+          <div className="bg-primary/30 pointer-events-none absolute inset-0 print:hidden" />
+        )}
+
+        {isUploading && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center select-none print:hidden">
+            <span className="bg-surface/90 text-foreground flex items-center gap-1.5 rounded-full px-3 py-1 text-xs shadow-sm">
+              <LoaderCircle className="size-3.5 animate-spin" />
+              {uploadStatus?.waitingForConnection
+                ? "Waiting for connection…"
+                : uploadStatus && uploadStatus.percentage > 0
+                  ? `Uploading… ${Math.round(uploadStatus.percentage)}%`
+                  : "Uploading…"}
+            </span>
+          </div>
+        )}
 
         {/* ── FLOATING TOOLBAR ── */}
         {isFocused && (
@@ -592,8 +900,9 @@ function ImageComponent({
 
         {/* ── 8-POINT RESIZE HANDLES ── */}
         {isFocused && (
-          // Static wrapper: the handles still position against the image wrapper
-          <div className="print:hidden">
+          // Static wrapper: the handles still position against the image wrapper. Pressing a
+          // handle must not move the caret, which would end the image's selection.
+          <div className="print:hidden" onMouseDown={(event) => event.preventDefault()}>
             {/* Corners */}
             <div
               className="absolute -top-1.5 -left-1.5 z-20 size-2.5 cursor-nwse-resize touch-none rounded-[1px] border border-white bg-blue-600 shadow-xs select-none"
@@ -719,6 +1028,11 @@ export class ImageNode extends DecoratorNode<JSX.Element> {
     writable.__height = height;
   }
 
+  setSrc(src: string): void {
+    const writable = this.getWritable();
+    writable.__src = src;
+  }
+
   setAlignment(alignment: ImageAlignment): void {
     const writable = this.getWritable();
     writable.__alignment = alignment;
@@ -754,9 +1068,14 @@ export class ImageNode extends DecoratorNode<JSX.Element> {
   }
 
   createDOM(_config: EditorConfig): HTMLElement {
-    const span = document.createElement("span");
-    span.className = "editor-image-wrapper";
-    return span;
+    const div = document.createElement("div");
+    div.className = "editor-image-wrapper";
+    return div;
+  }
+
+  // An image is a block inside its figure; FigurePlugin moves older inline images into figures
+  isInline(): false {
+    return false;
   }
 
   updateDOM(): boolean {
@@ -768,7 +1087,15 @@ export class ImageNode extends DecoratorNode<JSX.Element> {
       img: () => ({
         conversion: (domNode: Node): DOMConversionOutput | null => {
           if (domNode instanceof HTMLImageElement) {
-            const { src, alt, width, height } = domNode;
+            const { alt, width, height } = domNode;
+            let src = domNode.src;
+            // Inline image data (pasted from Google Docs, Word or a web page) is uploaded, not
+            // stored in the document
+            if (src.startsWith("data:")) {
+              const preview = queuePastedImage(src);
+              if (!preview) return { node: null };
+              src = preview;
+            }
             const node = $createImageNode({
               src,
               altText: alt,
@@ -785,8 +1112,11 @@ export class ImageNode extends DecoratorNode<JSX.Element> {
   }
 
   exportDOM(): DOMExportOutput {
+    // An image that has not finished uploading has no address anyone else can load
+    const src = storedImageUrls.get(this.__src) ?? this.__src;
+    if (src.startsWith("blob:")) return { element: null };
     const element = document.createElement("img");
-    element.setAttribute("src", this.__src);
+    element.setAttribute("src", src);
     element.setAttribute("alt", this.__altText);
     if (this.__width !== "inherit") element.setAttribute("width", this.__width.toString());
     if (this.__height !== "inherit") element.setAttribute("height", this.__height.toString());
@@ -797,7 +1127,7 @@ export class ImageNode extends DecoratorNode<JSX.Element> {
     return (
       <ImageComponent
         nodeKey={this.__key}
-        src={this.__src}
+        src={storedImageUrls.get(this.__src) ?? this.__src}
         altText={this.__altText}
         width={this.__width}
         height={this.__height}

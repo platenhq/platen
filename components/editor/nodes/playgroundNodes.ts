@@ -14,6 +14,7 @@ import { CalloutNode } from "./CalloutNode";
 import { YouTubeNode } from "./YouTubeNode";
 import { TweetNode } from "./TweetNode";
 import { ImageNode } from "./ImageNode";
+import { FigureCaptionNode, FigureNode } from "./FigureNode";
 import "./patchTableCellNode";
 
 const PlaygroundNodes: Array<Klass<LexicalNode>> = [
@@ -36,6 +37,8 @@ const PlaygroundNodes: Array<Klass<LexicalNode>> = [
   YouTubeNode,
   TweetNode,
   ImageNode,
+  FigureNode,
+  FigureCaptionNode,
   MarkNode,
 ];
 

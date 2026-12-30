@@ -1,6 +1,7 @@
 "use client";
 
 import React, { JSX } from "react";
+import { PAGE_BREAK_ATTRIBUTE } from "@platen/engine";
 import {
   DecoratorNode,
   DOMConversionMap,
@@ -21,8 +22,10 @@ export const INSERT_PAGE_BREAK_COMMAND: LexicalCommand<void> = createCommand(
 
 function PageBreakComponent({ nodeKey: _nodeKey }: { nodeKey: NodeKey }) {
   return (
+    // In the "Pages" view the label is hidden, or lies over the page without taking space
+    // (styles/editor/index.css). In print it is invisible but keeps its size elsewhere.
     <div
-      className="page-break-node my-4 flex items-center justify-between py-2 select-none"
+      className="page-break-node my-4 box-border flex w-full items-center justify-between py-2 select-none print:invisible"
       contentEditable={false}
     >
       <div className="border-muted-foreground/30 flex-1 border-t border-dashed" />
@@ -77,6 +80,8 @@ export class PageBreakNode extends DecoratorNode<JSX.Element> {
   createDOM(_config: EditorConfig): HTMLElement {
     const el = document.createElement("div");
     el.className = "page-break-wrapper";
+    // The engine ends the page here: its own stylesheet makes this block fill the rest of the page
+    el.setAttribute(PAGE_BREAK_ATTRIBUTE, "");
     return el;
   }
 

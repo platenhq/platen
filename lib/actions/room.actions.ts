@@ -12,6 +12,7 @@ import {
   searchDocumentRows,
 } from "@/lib/db/documents";
 import { sanitizeDocumentHtml, sanitizePreviewHtml } from "@/lib/html/sanitize";
+import { deleteDocumentImages } from "@/lib/blob";
 import { getSessionUser } from "@/lib/auth/session";
 import { DEFAULT_PAGE_SETUP, isMarginPreset, isPaperSize } from "@/lib/page-setup";
 import { revalidatePath } from "next/cache";
@@ -274,6 +275,8 @@ export const deleteDocument = async (roomId: string) => {
     await requireRoomAccess(roomId, "owner");
     await liveblocks.deleteRoom(roomId);
     await recordDocumentDeleted(roomId);
+    // Deleting a room is permanent, so its images go too; with trash, this moves to emptying it
+    await deleteDocumentImages(roomId);
     revalidatePath("/");
     redirect("/");
   } catch (error) {

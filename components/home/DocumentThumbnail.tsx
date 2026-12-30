@@ -18,6 +18,53 @@ interface DocumentThumbnailProps {
   children?: React.ReactNode;
 }
 
+// Blocks the editor moves to the next page whole when they don't fit; text flows line by line
+const UNBREAKABLE =
+  "figure, table, pre, iframe, .editor-callout, .editor-thumbnail-image, .editor-thumbnail-embed";
+
+/**
+ * Saved HTML loses the last line of a block that ends in a line break: the editor draws an empty
+ * line there, a browser does not. Adds those lines back, so text sits where it does in the editor.
+ */
+function restoreBlankLines(content: HTMLElement): void {
+  for (const block of content.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li, blockquote")) {
+    const last = block.lastChild;
+    if (!(last instanceof HTMLBRElement) || last.dataset.blankLine) continue;
+    if (block.childNodes.length < 2) continue;
+    const line = document.createElement("br");
+    line.dataset.blankLine = "true";
+    block.append(line);
+  }
+}
+
+/**
+ * Hides what belongs to the next page: a block kept whole that crosses the bottom of the page, the
+ * lines of text that don't fit, and everything after them.
+ */
+function hideNextPage(content: HTMLElement): void {
+  let pageEnded = false;
+  for (const block of Array.from(content.children)) {
+    if (!(block instanceof HTMLElement)) continue;
+    block.style.visibility = pageEnded ? "hidden" : "";
+    block.style.clipPath = "";
+    if (pageEnded) continue;
+
+    const room = content.clientHeight - block.offsetTop;
+    if (block.offsetHeight <= room) continue;
+    pageEnded = true;
+    if (block.matches(UNBREAKABLE) || block.querySelector("img, table, iframe")) {
+      // A block at the top of the page is taller than the page, so it stays and is cropped
+      if (block.previousElementSibling) block.style.visibility = "hidden";
+    } else if (block.matches("p, h1, h2, h3, h4, h5, h6")) {
+      const lineHeight = parseFloat(getComputedStyle(block).lineHeight);
+      if (!lineHeight) continue;
+      const shown = Math.max(0, Math.floor(room / lineHeight)) * lineHeight;
+      if (shown > 0) block.style.clipPath = `inset(0 0 ${block.offsetHeight - shown}px 0)`;
+      else block.style.visibility = "hidden";
+    }
+  }
+}
+
 /**
  * The document's first page in miniature: its opening blocks laid out at the real paper size and
  * margins with the editor's own styles, scaled down to the card and cropped to one page.
@@ -44,6 +91,18 @@ export const DocumentThumbnail = ({
     return () => observer.disconnect();
   }, [page.width]);
 
+  // Images change the layout as they load; their load event doesn't bubble, so it is captured
+  const contentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content) return;
+    restoreBlankLines(content);
+    const update = () => hideNextPage(content);
+    update();
+    content.addEventListener("load", update, true);
+    return () => content.removeEventListener("load", update, true);
+  }, [html, page, margin]);
+
   return (
     <div
       ref={frameRef}
@@ -64,7 +123,8 @@ export const DocumentThumbnail = ({
         {/* Content past the bottom margin belongs to the next page */}
         {html ? (
           <div
-            className="h-full overflow-hidden"
+            ref={contentRef}
+            className="relative h-full overflow-hidden"
             // Sanitized on the server before it was stored (lib/html/sanitize.ts)
             dangerouslySetInnerHTML={{ __html: html }}
           />

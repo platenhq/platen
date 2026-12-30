@@ -8,6 +8,9 @@ declare global {
     // Each user's Presence, for useMyPresence, useOthers, etc.
     Presence: {
       cursor: { x: number; y: number } | null;
+      // Local previews of the images this user is uploading, so others can tell an upload in
+      // progress from one that never finished
+      uploadingImages: string[];
     };
 
     // The Storage tree for the room, for useMutation, useStorage, etc.

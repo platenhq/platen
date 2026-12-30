@@ -33,6 +33,7 @@ import {
   NodeKey,
   SKIP_SCROLL_INTO_VIEW_TAG,
 } from "lexical";
+import { useDocumentLayout } from "@/context/DocumentLayoutContext";
 
 type PointerPosition = {
   x: number;
@@ -46,30 +47,24 @@ const MIN_COLUMN_WIDTH = 50;
 const ACTIVE_RESIZER_COLOR = "#1a73e8";
 
 /**
- * Accurately determines the printable page width available for tables.
- * Reads directly from the `.page-canvas` container (or `.page-canvas-pageless`),
- * which maintains the fixed document page width (e.g. 816px for Letter with 96px margins = 624px)
- * and is immune to any currently overflowing table children.
+ * How much wider a table is drawn than its stored column widths. Widths are stored for the
+ * document's paper; Pageless stretches the table to the window.
  */
-function getAvailableTableWidth(editor: LexicalEditor): number {
-  const rootEl = editor.getRootElement();
-  if (!rootEl) return 624;
-
-  const pageCanvas = rootEl.closest(".page-canvas, .page-canvas-pageless") as HTMLElement | null;
-  if (pageCanvas) {
-    const style = window.getComputedStyle(pageCanvas);
-    const padLeft = parseFloat(style.paddingLeft) || 0;
-    const padRight = parseFloat(style.paddingRight) || 0;
-    const width = pageCanvas.clientWidth - padLeft - padRight;
-    if (width > 0) {
-      return Math.floor(width);
-    }
-  }
-
-  return rootEl.clientWidth > 0 ? rootEl.clientWidth : 624;
+function getTableStretch(cell: HTMLElement, colWidths: readonly number[]): number {
+  const drawnWidth = cell.closest("table")?.offsetWidth ?? 0;
+  const storedWidth = colWidths.reduce((sum, width) => sum + width, 0);
+  return drawnWidth > 0 && storedWidth > 0 ? drawnWidth / storedWidth : 1;
 }
 
-function TableCellResizer({ editor }: { editor: LexicalEditor }): React.JSX.Element {
+function TableCellResizer({
+  editor,
+  availableWidth,
+}: {
+  editor: LexicalEditor;
+  /** Width between the page margins. From the document's page setup, never the screen: column
+      widths are saved with the document, so they must not depend on who is looking or how. */
+  availableWidth: number;
+}): React.JSX.Element {
   const targetRef = useRef<HTMLElement | null>(null);
   const resizerRef = useRef<HTMLDivElement | null>(null);
   const tableRectRef = useRef<DOMRect | null>(null);
@@ -116,7 +111,6 @@ function TableCellResizer({ editor }: { editor: LexicalEditor }): React.JSX.Elem
         const numColumns = tableNode.getColumnCount();
         if (numColumns === 0) return tableNode;
 
-        const availableWidth = getAvailableTableWidth(editor);
         const minTableWidth = numColumns * MIN_COLUMN_WIDTH;
         const targetWidth = Math.max(availableWidth, minTableWidth);
 
@@ -184,7 +178,7 @@ function TableCellResizer({ editor }: { editor: LexicalEditor }): React.JSX.Elem
         return tableNode;
       }),
     );
-  }, [editor]);
+  }, [editor, availableWidth]);
 
   // Pointer movement tracking over table cells
   useEffect(() => {
@@ -244,12 +238,13 @@ function TableCellResizer({ editor }: { editor: LexicalEditor }): React.JSX.Elem
               const zoom = calculateZoomLevel(cell.elem) || 1;
               const cellRect = cell.elem.getBoundingClientRect();
               if (colWidths && colIdx < colWidths.length - 1) {
+                const scale = zoom * getTableStretch(cell.elem, colWidths);
                 const leftWidth = colWidths[colIdx];
                 const rightWidth = colWidths[colIdx + 1];
-                const totalSpan = (leftWidth + rightWidth) * zoom;
+                const totalSpan = (leftWidth + rightWidth) * scale;
                 setColSpanLimits({
-                  minX: cellRect.left + MIN_COLUMN_WIDTH * zoom,
-                  maxX: cellRect.left + totalSpan - MIN_COLUMN_WIDTH * zoom,
+                  minX: cellRect.left + MIN_COLUMN_WIDTH * scale,
+                  maxX: cellRect.left + totalSpan - MIN_COLUMN_WIDTH * scale,
                 });
               } else {
                 setColSpanLimits(null);
@@ -380,7 +375,10 @@ function TableCellResizer({ editor }: { editor: LexicalEditor }): React.JSX.Elem
           // Left column can only shrink as much as left column can shrink without dropping below MIN_COLUMN_WIDTH.
           const maxDelta = rightWidth - MIN_COLUMN_WIDTH;
           const minDelta = -(leftWidth - MIN_COLUMN_WIDTH);
-          const clampedDelta = Math.max(minDelta, Math.min(widthChange, maxDelta));
+          const storedChange = Math.round(
+            widthChange / getTableStretch(activeCell.elem, colWidths),
+          );
+          const clampedDelta = Math.max(minDelta, Math.min(storedChange, maxDelta));
 
           if (clampedDelta === 0) return;
 
@@ -579,6 +577,7 @@ function TableCellResizer({ editor }: { editor: LexicalEditor }): React.JSX.Elem
 export default function TableCellResizerPlugin(): React.ReactPortal | null {
   const [editor] = useLexicalComposerContext();
   const isEditable = useLexicalEditable();
+  const { contentWidth } = useDocumentLayout().layout;
 
   const portalTarget =
     editor.getRootElement()?.ownerDocument?.body ??
@@ -587,8 +586,11 @@ export default function TableCellResizerPlugin(): React.ReactPortal | null {
   return useMemo(
     () =>
       isEditable && portalTarget
-        ? createPortal(<TableCellResizer editor={editor} />, portalTarget)
+        ? createPortal(
+            <TableCellResizer editor={editor} availableWidth={contentWidth} />,
+            portalTarget,
+          )
         : null,
-    [editor, isEditable, portalTarget],
+    [editor, isEditable, portalTarget, contentWidth],
   );
 }

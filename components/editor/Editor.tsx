@@ -50,6 +50,7 @@ import { PageBreakPlugin } from "./plugins/PageBreakPlugin";
 import CalloutPlugin from "./plugins/CalloutPlugin";
 import MediaEmbedPlugin from "./plugins/MediaEmbedPlugin";
 import ImagesPlugin from "./plugins/ImagesPlugin";
+import FigurePlugin from "./plugins/FigurePlugin";
 import DocumentSnapshotPlugin from "./plugins/DocumentSnapshotPlugin";
 import MenuBar from "./menubar/MenuBar";
 
@@ -143,6 +144,7 @@ export function Editor({ roomId, currentUserType }: Editorprops) {
                   <CalloutPlugin />
                   <MediaEmbedPlugin />
                   <ImagesPlugin />
+                  {currentUserType === "editor" && <FigurePlugin />}
                   {floatingAnchorElem && !isSmallWidthViewport && (
                     <>
                       <CodeActionMenuPlugin anchorElem={floatingAnchorElem} />

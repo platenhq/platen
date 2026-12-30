@@ -24,6 +24,7 @@ import {
 import { useToolbarState } from "@/context/ToolbarContext";
 import {
   $isImageNode,
+  $removeImage,
   ImageAlignment,
   ImageNode,
   ImageObjectFit,
@@ -87,11 +88,7 @@ export default function ImageContextualToolbar({
     editor.update(() => {
       const node = getTargetImageNode();
       if (node) {
-        const parent = node.getParent();
-        node.remove();
-        if (parent && parent.getChildrenSize() === 0) {
-          parent.select();
-        }
+        $removeImage(node);
         updateToolbarState("isImage", false);
         updateToolbarState("selectedImageNodeKey", null);
       }

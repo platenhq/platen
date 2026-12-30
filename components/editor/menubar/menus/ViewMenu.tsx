@@ -12,7 +12,16 @@ import {
   CustomDropdownSubContent,
 } from "@/components/ui/custom/CustomDropdown";
 import { useDocumentLayout, ZOOM_PRESETS } from "@/context/DocumentLayoutContext";
-import { Check, Eye, FileText, Layers, ListTree, MessageSquare, ZoomIn } from "lucide-react";
+import {
+  Check,
+  Eye,
+  FileText,
+  Layers,
+  ListTree,
+  MessageSquare,
+  SeparatorHorizontal,
+  ZoomIn,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface ViewMenuProps {
@@ -29,6 +38,8 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({ disabled }) => {
     setShowOutline,
     showComments,
     setShowComments,
+    showPageBreaks,
+    setShowPageBreaks,
   } = useDocumentLayout();
 
   return (
@@ -132,6 +143,24 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({ disabled }) => {
           </div>
           {showComments && <Check className="size-4 text-emerald-600 dark:text-emerald-400" />}
         </CustomDropdownItem>
+
+        {/* The other views always show them: there is no gap between pages to do it */}
+        {layout.isPagedEngine && (
+          <CustomDropdownItem
+            className="px-3 py-2 text-sm"
+            isActive={showPageBreaks}
+            onClick={() => {
+              setShowPageBreaks(!showPageBreaks);
+              setOpen(false);
+            }}
+          >
+            <div className="flex flex-1 items-center gap-3">
+              <SeparatorHorizontal className="text-muted-foreground size-4" />
+              <span>Show page breaks</span>
+            </div>
+            {showPageBreaks && <Check className="size-4 text-emerald-600 dark:text-emerald-400" />}
+          </CustomDropdownItem>
+        )}
 
         <CustomDropdownSeparator />
 

@@ -14,6 +14,10 @@ import {
 import CustomColorPicker from "@/components/ui/custom/CustomColorPicker";
 import CustomColorModal from "@/components/ui/custom/CustomColorModal";
 
+// Black counts as automatic: it is the light theme's text colour, unreadable on the dark page
+const isAutomatic = (color: string) =>
+  /^(?:|#000|#000000|black|rgb\(0, ?0, ?0\))$/i.test(color.trim());
+
 export default function FontColorButton({
   disabled = false,
 }: {
@@ -24,14 +28,14 @@ export default function FontColorButton({
   const [isOpen, setIsOpen] = useState(false);
   const [isCustomModalOpen, setIsCustomModalOpen] = useState(false);
 
-  const activeColor = toolbarState.fontColor || "#000000";
+  // Empty when the text has no colour of its own and follows the theme
+  const activeColor = isAutomatic(toolbarState.fontColor) ? "" : toolbarState.fontColor;
 
   const handleSelectColor = (color: string | null) => {
-    if (!color) return;
     editor.update(() => {
       const selection = $getSelection();
       if ($isRangeSelection(selection)) {
-        $patchStyleText(selection, { color });
+        $patchStyleText(selection, { color: color && !isAutomatic(color) ? color : null });
       }
     });
     setIsOpen(false);
@@ -56,7 +60,7 @@ export default function FontColorButton({
             <span className="font-serif text-base leading-none font-bold">A</span>
             <span
               className="mt-0.5 h-1 w-4.5 rounded-full border border-black/10"
-              style={{ backgroundColor: activeColor }}
+              style={{ backgroundColor: activeColor || "var(--foreground)" }}
             />
           </CustomToolbarButton>
         </CustomPopoverTrigger>
@@ -64,6 +68,9 @@ export default function FontColorButton({
         <CustomPopoverContent className="border-none bg-transparent p-0 shadow-none" sideOffset={8}>
           <CustomColorPicker
             currentColor={activeColor}
+            showNoneOption
+            noneLabel="Automatic"
+            noneIcon={<span className="border-border bg-foreground size-3.5 rounded-sm border" />}
             onSelectColor={handleSelectColor}
             onClose={() => setIsOpen(false)}
             onOpenCustomModal={handleOpenCustomModal}
@@ -75,7 +82,7 @@ export default function FontColorButton({
         isOpen={isCustomModalOpen}
         onClose={() => setIsCustomModalOpen(false)}
         onSelectColor={handleSelectColor}
-        initialColor={activeColor}
+        initialColor={activeColor || "#000000"}
       />
     </>
   );

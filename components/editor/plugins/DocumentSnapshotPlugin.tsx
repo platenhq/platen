@@ -5,9 +5,26 @@ import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext
 import { useStorage } from "@liveblocks/react/suspense";
 import { $generateHtmlFromNodes } from "@lexical/html";
 import { $isHeadingNode } from "@lexical/rich-text";
-import { $getRoot, type LexicalEditor } from "lexical";
+import { mergeRegister } from "@lexical/utils";
+import {
+  $getRoot,
+  COMMAND_PRIORITY_EDITOR,
+  createCommand,
+  type LexicalCommand,
+  type LexicalEditor,
+} from "lexical";
 import { saveDocumentSnapshot } from "@/lib/actions/room.actions";
 import { DEFAULT_PAGE_SETUP } from "@/lib/page-setup";
+import { localImagePreviews } from "@/components/editor/nodes/ImageNode";
+
+/**
+ * Asks for a snapshot after a change that is not a local edit, such as an upload pointing its
+ * image at the stored file (that change comes through the shared document, like a
+ * collaborator's).
+ */
+export const REQUEST_DOCUMENT_SNAPSHOT_COMMAND: LexicalCommand<void> = createCommand(
+  "REQUEST_DOCUMENT_SNAPSHOT_COMMAND",
+);
 
 // Save after typing pauses, but never more often than the minimum interval
 const IDLE_DELAY_MS = 3_000;
@@ -31,7 +48,7 @@ interface Snapshot {
   previewHtml: string;
 }
 
-/** The HTML of the document's opening top-level blocks, about one page's worth. */
+/** The HTML of the document's opening top-level blocks: about one page's worth, or up to a break. */
 function openingBlocksHtml(html: string): string {
   const body = new DOMParser().parseFromString(html, "text/html").body;
   let preview = "";
@@ -39,6 +56,8 @@ function openingBlocksHtml(html: string): string {
   let textLength = 0;
   for (const block of Array.from(body.children)) {
     if (blocks >= PREVIEW_MAX_BLOCKS || textLength >= PREVIEW_MAX_TEXT) break;
+    // The first page ends at a page break; a document that starts with one has a blank first page
+    if (block.hasAttribute("data-lexical-page-break")) return preview || "<p><br></p>";
     preview += block.outerHTML;
     blocks += 1;
     textLength += block.textContent?.length ?? 0;
@@ -96,6 +115,8 @@ export default function DocumentSnapshotPlugin({ roomId }: { roomId: string }) {
 
     const save = () => {
       clearTimeout(timer);
+      // An image still uploading has no stored address yet; the upload asks for a save when done
+      if (localImagePreviews.size > 0) return;
       pending = false;
       const { heading, excerpt, json, text, html, previewHtml } = readSnapshot(editor);
       if (json === lastSavedJson) return;
@@ -120,11 +141,21 @@ export default function DocumentSnapshotPlugin({ roomId }: { roomId: string }) {
       timer = setTimeout(save, wait);
     };
 
-    const unregister = editor.registerUpdateListener(({ dirtyElements, dirtyLeaves, tags }) => {
-      if (dirtyElements.size === 0 && dirtyLeaves.size === 0) return;
-      if (tags.has("collaboration")) return;
-      schedule();
-    });
+    const unregister = mergeRegister(
+      editor.registerUpdateListener(({ dirtyElements, dirtyLeaves, tags }) => {
+        if (dirtyElements.size === 0 && dirtyLeaves.size === 0) return;
+        if (tags.has("collaboration")) return;
+        schedule();
+      }),
+      editor.registerCommand(
+        REQUEST_DOCUMENT_SNAPSHOT_COMMAND,
+        () => {
+          schedule();
+          return true;
+        },
+        COMMAND_PRIORITY_EDITOR,
+      ),
+    );
 
     // Leaving the page or switching tabs saves straight away
     const flush = () => {

@@ -40,7 +40,7 @@ const INITIAL_TOOLBAR_STATE = {
   canUndo: false,
   codeLanguage: "",
   elementFormat: "left" as ElementFormatType,
-  fontColor: "#000",
+  fontColor: "",
   fontFamily: "Arial",
   // Current font size in px
   fontSize: `${DEFAULT_FONT_SIZE}px`,

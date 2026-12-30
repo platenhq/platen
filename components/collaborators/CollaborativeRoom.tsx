@@ -1,7 +1,7 @@
 "use client";
 
 import { LiveObject } from "@liveblocks/client";
-import { RoomProvider, useStatus } from "@liveblocks/react";
+import { RoomProvider, useRoom, useStatus } from "@liveblocks/react";
 import { ClientSideSuspense } from "@liveblocks/react/suspense";
 import { DEFAULT_PAGE_SETUP } from "@/context/DocumentLayoutContext";
 import { Editor } from "@/components/editor/Editor";
@@ -22,6 +22,22 @@ import SaveStatus from "@/components/collaborators/SaveStatus";
 
 function ConnectionStatusBadge() {
   const status = useStatus();
+  const room = useRoom();
+
+  // A room that gave up (a sign-in refused while the network was down) tries again when the
+  // network comes back or the tab is looked at again, instead of waiting for a reload
+  useEffect(() => {
+    if (status !== "disconnected") return;
+    const retry = () => {
+      if (navigator.onLine && document.visibilityState === "visible") room.reconnect();
+    };
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, [status, room]);
 
   if (status === "connected") {
     return (
@@ -134,7 +150,7 @@ const CollaborativeRoom = ({
   return (
     <RoomProvider
       id={roomId}
-      initialPresence={{ cursor: null }}
+      initialPresence={{ cursor: null, uploadingImages: [] }}
       // Also fills in the page setup of existing documents the first time an editor opens them
       initialStorage={() => ({ pageSetup: new LiveObject(DEFAULT_PAGE_SETUP) })}
     >

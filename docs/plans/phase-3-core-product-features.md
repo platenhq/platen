@@ -428,6 +428,44 @@ components/editor/plugins/toolbarPlugin/ToolbarPlugin.tsx
 
 ---
 
+## 3.11 Images: Figures and File Storage
+
+Images were stored as base64 inside the live document and as inline nodes inside paragraphs,
+which made saves slow, let a deleted image return after a quick refresh, and let two images in
+one paragraph overflow the page. Added during Phase 3, ahead of organization (M3).
+
+### Checklist for images
+
+- [x] Upload pasted, dropped and inserted images to Vercel Blob (write access only, PNG, JPEG,
+      GIF and WebP, 10 MB); the document stores only the URL
+- [x] Show a local preview at once while the file uploads; a failed upload removes the image
+- [x] Upload the inline images of pasted HTML (Google Docs, Word, web pages) the same way
+- [x] Hold each image in a figure block with an optional caption, so images never share a block,
+      move to the next page whole and always fit on one page with their caption
+- [x] Keep automatic image changes (the stored file replacing the preview, first-load sizing) out
+      of undo
+- [x] Show collaborators a running upload, and an upload that never finished with a Remove button
+- [x] Warn before leaving while edits are syncing or images are uploading
+- [x] Move a figure by dragging; Ctrl+Enter inserts a page break; one-press Backspace and Delete
+      remove one
+- [x] Delete a document's images with the document
+
+### Files for images
+
+```txt
+app/api/uploads/route.ts
+lib/uploads.ts
+lib/blob.ts
+lib/collab/shared-images.ts
+components/editor/nodes/FigureNode.tsx
+components/editor/nodes/ImageNode.tsx
+components/editor/plugins/FigurePlugin.tsx
+components/editor/plugins/ImagesPlugin.tsx
+components/editor/plugins/PageBreakPlugin.tsx
+```
+
+---
+
 ## Acceptance Criteria
 
 - [ ] Postgres schema manages users, documents, permissions, and folders
