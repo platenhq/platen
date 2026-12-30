@@ -676,6 +676,26 @@ pre::-webkit-scrollbar-thumb {
   }
 }
 
+/* In the "Pages" view the gap between pages already shows a page break, so its label is hidden
+   unless the viewer turns it on (View > Show page breaks). Shown, it lies over the page without
+   taking space: a label too tall for the page's last line would move to the next page and push
+   its text down. */
+.platen-engine-canvas .page-break-node {
+  display: none;
+}
+
+.platen-engine-canvas.show-page-breaks .page-break-wrapper {
+  position: relative;
+}
+
+.platen-engine-canvas.show-page-breaks .page-break-node {
+  display: flex;
+  position: absolute;
+  inset: 0 0 auto;
+  margin: 0;
+  padding: 0;
+}
+
 /* Where a dragged image will land */
 .editor-drop-line {
   position: fixed;

@@ -63,6 +63,9 @@ interface DocumentLayoutContextValue {
   setShowOutline: (show: boolean) => void;
   showComments: boolean;
   setShowComments: (show: boolean) => void;
+  /** Labels page breaks in the "Pages" view; the other views always label them. */
+  showPageBreaks: boolean;
+  setShowPageBreaks: (show: boolean) => void;
   enginePageCount: number;
   setEnginePageCount: (count: number) => void;
 }
@@ -97,6 +100,7 @@ export function DocumentLayoutProvider({
   const [zoom, setZoomState] = useState<ZoomPreset>(initialZoom);
   const [showOutline, setShowOutline] = useState<boolean>(false);
   const [showComments, setShowComments] = useState<boolean>(true);
+  const [showPageBreaks, setShowPageBreaks] = useState<boolean>(false);
   const [viewportWidth, setViewportWidth] = useState<number>(() =>
     typeof window !== "undefined" ? window.innerWidth : 1200,
   );
@@ -114,6 +118,7 @@ export function DocumentLayoutProvider({
           : window.matchMedia("(min-width: 1024px)").matches,
       );
       if (typeof parsed.showComments === "boolean") setShowComments(parsed.showComments);
+      if (typeof parsed.showPageBreaks === "boolean") setShowPageBreaks(parsed.showPageBreaks);
       if (saved) {
         if (parsed.viewMode) {
           // Version 2 migration: if saved has no version or version < 2, upgrade legacy "pages" to "paged-engine"
@@ -143,12 +148,13 @@ export function DocumentLayoutProvider({
           zoom,
           showOutline,
           showComments,
+          showPageBreaks,
         }),
       );
     } catch {
       // Ignore quota errors
     }
-  }, [viewMode, zoom, showOutline, showComments]);
+  }, [viewMode, zoom, showOutline, showComments, showPageBreaks]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -250,6 +256,8 @@ export function DocumentLayoutProvider({
         setShowOutline,
         showComments,
         setShowComments,
+        showPageBreaks,
+        setShowPageBreaks,
         enginePageCount,
         setEnginePageCount,
       }}

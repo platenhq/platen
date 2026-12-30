@@ -23,13 +23,14 @@ export default function PlatenEngineCanvas({
   className,
   children,
 }: PlatenEngineCanvasProps): React.JSX.Element {
-  const { layout, setEnginePageCount } = useDocumentLayout();
+  const { layout, setEnginePageCount, showPageBreaks } = useDocumentLayout();
   const deskPadding = 32;
 
   return (
     <div
       className={cn(
         "platen-engine-canvas relative flex flex-1 flex-col items-center justify-start pb-16 transition-colors duration-200",
+        showPageBreaks && "show-page-breaks",
         className,
       )}
     >
@@ -46,6 +47,8 @@ export default function PlatenEngineCanvas({
             left: layout.paddingX,
             right: layout.paddingX,
           }}
+          // The engine looks for an editable element by default, which a viewer's editor is not
+          contentSelector=".editor-input"
           deskGutter={20}
           zoom={layout.zoomFactor}
           sheetClassName="border-border bg-surface shadow-md dark:border-slate-800"
