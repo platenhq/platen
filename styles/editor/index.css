@@ -779,7 +779,8 @@ pre::-webkit-scrollbar-thumb {
   height: auto;
 }
 
-.document-thumbnail .editor-paragraph:has(> img) {
+.document-thumbnail .editor-paragraph:has(> img),
+.document-thumbnail .editor-figure {
   text-align: center;
 }
 

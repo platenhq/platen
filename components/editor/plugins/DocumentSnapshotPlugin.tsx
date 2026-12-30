@@ -48,7 +48,7 @@ interface Snapshot {
   previewHtml: string;
 }
 
-/** The HTML of the document's opening top-level blocks, about one page's worth. */
+/** The HTML of the document's opening top-level blocks: about one page's worth, or up to a break. */
 function openingBlocksHtml(html: string): string {
   const body = new DOMParser().parseFromString(html, "text/html").body;
   let preview = "";
@@ -56,6 +56,8 @@ function openingBlocksHtml(html: string): string {
   let textLength = 0;
   for (const block of Array.from(body.children)) {
     if (blocks >= PREVIEW_MAX_BLOCKS || textLength >= PREVIEW_MAX_TEXT) break;
+    // The first page ends at a page break; a document that starts with one has a blank first page
+    if (block.hasAttribute("data-lexical-page-break")) return preview || "<p><br></p>";
     preview += block.outerHTML;
     blocks += 1;
     textLength += block.textContent?.length ?? 0;
