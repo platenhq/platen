@@ -117,7 +117,7 @@ export const EditorShell: React.FC<EditorShellProps> = ({
     <div
       className={cn(
         "relative flex flex-1 flex-col overflow-hidden transition-colors duration-200",
-        isPageless ? "bg-surface" : "bg-surface-canvas",
+        isPageless ? "bg-page" : "bg-surface-canvas",
       )}
     >
       {/* Sticky Ruler Bar (hidden in Pageless mode) */}
@@ -169,7 +169,7 @@ export const EditorShell: React.FC<EditorShellProps> = ({
               /* Pageless Mode: Fluid continuous canvas that auto-expands with content */
               <div
                 ref={contentRef}
-                className="page-canvas-pageless bg-surface relative mx-auto h-auto min-h-[calc(100vh-140px)] w-full rounded-none border-none shadow-none transition-all duration-200"
+                className="page-canvas-pageless bg-page relative mx-auto h-auto min-h-[calc(100vh-140px)] w-full rounded-none border-none shadow-none transition-all duration-200"
                 style={{
                   paddingTop: `${paddingY}px`,
                   paddingBottom: `${paddingY}px`,
@@ -181,7 +181,7 @@ export const EditorShell: React.FC<EditorShellProps> = ({
               /* Pages Mode: Continuous Paper Canvas with Google Docs Page Dividers */
               <div
                 ref={contentRef}
-                className="page-canvas bg-surface relative mx-auto mb-16 h-auto rounded-none border border-[#dadce0] shadow-md transition-all duration-200 dark:border-slate-800"
+                className="page-canvas bg-page border-border relative mx-auto mb-16 h-auto rounded-none border shadow-md transition-all duration-200"
                 style={{
                   width: `${width}px`,
                   minHeight: `${Math.max(pageCount * minHeight, minHeight)}px`,

@@ -3,7 +3,8 @@ import Image from "next/image";
 
 const ActiveCollaborators = () => {
   const others = useOthers();
-  const collaborators = others.map((other) => other.info);
+  // Someone with the document open in several tabs is connected once per tab, but shown once
+  const collaborators = [...new Map(others.map(({ info }) => [info.id, info])).values()];
 
   if (!collaborators.length) return null;
 

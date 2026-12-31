@@ -10,13 +10,13 @@ const ClerkSignedInUserButton = () => {
 
   const themeVariables = {
     colorPrimary: "#00afdb",
-    colorBackground: isDark ? "#0f172a" : "#ffffff",
-    colorInputBackground: isDark ? "#1e293b" : "#f1f5f9",
-    colorInputText: isDark ? "#f8fafc" : "#0f172a",
-    colorText: isDark ? "#f8fafc" : "#0f172a",
-    colorTextSecondary: isDark ? "#94a3b8" : "#64748b",
-    colorNeutral: isDark ? "#f8fafc" : "#0f172a",
-    colorShimmer: isDark ? "#1e293b" : "#e2e8f0",
+    colorBackground: isDark ? "#1f1f1f" : "#ffffff",
+    colorInputBackground: isDark ? "#2a2a2a" : "#f1f5f9",
+    colorInputText: isDark ? "#f5f5f5" : "#0f172a",
+    colorText: isDark ? "#f5f5f5" : "#0f172a",
+    colorTextSecondary: isDark ? "#ababab" : "#64748b",
+    colorNeutral: isDark ? "#f5f5f5" : "#0f172a",
+    colorShimmer: isDark ? "#303030" : "#e2e8f0",
   };
 
   return (

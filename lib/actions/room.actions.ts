@@ -218,17 +218,10 @@ export const saveDocumentSnapshot = async ({
 }) => {
   try {
     const { metadata } = await requireRoomAccess(roomId, "write");
-    await withTimeout(
-      liveblocks.updateRoom(roomId, {
-        metadata: {
-          previewHeading: clampText(heading, PREVIEW_HEADING_MAX),
-          preview: clampText(excerpt, PREVIEW_EXCERPT_MAX),
-        },
-      }),
-    );
-
-    if (content) {
-      await saveDocumentSnapshotRow(
+    // Saved side by side: someone returning to the dashboard is waiting for the new thumbnail
+    const savingContent =
+      content &&
+      saveDocumentSnapshotRow(
         { id: roomId, title: metadata.title, ownerEmail: metadata.email },
         {
           contentJson: JSON.parse(content.json),
@@ -241,8 +234,16 @@ export const saveDocumentSnapshot = async ({
             : DEFAULT_PAGE_SETUP.margins,
         },
       );
-    }
-    return true;
+    const savingPreview = withTimeout(
+      liveblocks.updateRoom(roomId, {
+        metadata: {
+          previewHeading: clampText(heading, PREVIEW_HEADING_MAX),
+          preview: clampText(excerpt, PREVIEW_EXCERPT_MAX),
+        },
+      }),
+    );
+    const [contentSaved] = await Promise.all([savingContent, savingPreview]);
+    return contentSaved !== false;
   } catch (error) {
     console.log(`Error saving document snapshot: ${error}`);
     return false;

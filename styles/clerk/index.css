@@ -136,3 +136,14 @@
 .cl-page {
   background-color: var(--surface) !important;
 }
+
+/* Sign-in and sign-up card */
+.cl-footer {
+  background: var(--surface-secondary) !important;
+}
+
+/* Clerk draws the GitHub mark in the text colour; its dark theme then inverts it back to black */
+html.dark .cl-socialButtonsProviderIcon__github,
+html.dark .cl-providerIcon__github {
+  filter: none !important;
+}

@@ -58,11 +58,11 @@ export function CopyButton({ editor, getCodeDOMNode }: Props) {
     <button className="menu-item" onClick={handleClick} aria-label="copy">
       {isCopyCompleted ? (
         <>
-          <Check className="size-4 text-[#0000005b] dark:text-[#ffffff9a]" />
+          <Check className="text-muted size-4" />
         </>
       ) : (
         <>
-          <Copy className="size-4 text-[#0000005b] dark:text-[#ffffff9a]" />
+          <Copy className="text-muted size-4" />
         </>
       )}
     </button>

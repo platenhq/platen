@@ -1,6 +1,7 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import bundleAnalyzer from "@next/bundle-analyzer";
 import type { NextConfig } from "next";
+import { blobHost } from "./lib/blob-host";
 
 // Bundle size reports after a production build; run with `npm run analyze`
 const withBundleAnalyzer = bundleAnalyzer({
@@ -9,10 +10,18 @@ const withBundleAnalyzer = bundleAnalyzer({
   openAnalyzer: false,
 });
 
+const uploadsHost = blobHost();
+
 const nextConfig: NextConfig = {
   /* config options here */
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "img.clerk.com" }],
+    remotePatterns: [
+      { protocol: "https", hostname: "img.clerk.com" },
+      // Uploaded images, resized for dashboard thumbnails
+      ...(uploadsHost
+        ? [{ protocol: "https" as const, hostname: uploadsHost, pathname: "/documents/**" }]
+        : []),
+    ],
   },
   experimental: {
     reactCompiler: true,

@@ -6,17 +6,19 @@ import { ClientSideSuspense } from "@liveblocks/react/suspense";
 import { DEFAULT_PAGE_SETUP } from "@/context/DocumentLayoutContext";
 import { Editor } from "@/components/editor/Editor";
 import Header from "@/components/shared/Header";
-import { Show, SignInButton } from "@clerk/nextjs";
+import { Show, SignInButton, useClerk } from "@clerk/nextjs";
 import ActiveCollaborators from "@/components/collaborators/ActiveCollaborators";
-import Loader from "@/components/shared/Loader";
+import DocumentSkeleton from "@/components/shared/DocumentSkeleton";
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { SquarePen, ChevronRight, Eye } from "lucide-react";
 import { updateDocument } from "@/lib/actions/room.actions";
+import { refreshDashboard } from "@/lib/refresh-dashboard";
+import { retrySignedIn } from "@/lib/retry-signed-in";
 import ShareModal from "@/components/modal/ShareModal";
 import ClerkSignedInUserButton from "@/components/shared/ClerkSignedInUserButton";
 import Notifications from "@/components/liveblocks/Notifications";
-import NotificationsErrorBoundary from "@/components/liveblocks/NotificationsErrorBoundary";
 import { ToggleTheme } from "@/components/shared/ToggleTheme";
 import SaveStatus from "@/components/collaborators/SaveStatus";
 
@@ -81,9 +83,11 @@ function ConnectionStatusBadge() {
 const CollaborativeRoom = ({
   roomId,
   roomMetadata,
-  users,
+  usersPromise,
   currentUserType,
 }: CollaborativeRoomProps) => {
+  const router = useRouter();
+  const clerk = useClerk();
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [documentTitle, setDocumentTitle] = useState(roomMetadata.title);
@@ -97,7 +101,9 @@ const CollaborativeRoom = ({
 
       try {
         if (documentTitle !== roomMetadata.title) {
-          const updatedDocument = await updateDocument(roomId, documentTitle);
+          const updatedDocument = await retrySignedIn(clerk, () =>
+            updateDocument(roomId, documentTitle),
+          );
 
           if (updatedDocument) {
             setEditing(false);
@@ -119,7 +125,9 @@ const CollaborativeRoom = ({
         setLoading(true);
         try {
           if (documentTitle !== roomMetadata.title) {
-            await updateDocument(roomId, documentTitle);
+            await retrySignedIn(clerk, () => updateDocument(roomId, documentTitle));
+            // The click that ends the edit may be on the link to the dashboard
+            refreshDashboard(router);
           }
         } catch (error) {
           console.error(`Error updating document title: ${error}`);
@@ -135,17 +143,13 @@ const CollaborativeRoom = ({
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [roomId, documentTitle, editing, roomMetadata.title]);
+  }, [roomId, documentTitle, editing, roomMetadata.title, router, clerk]);
 
   useEffect(() => {
     if (editing && inputRef.current) {
       inputRef.current.focus();
     }
   }, [editing]);
-
-  useEffect(() => {
-    document.title = `Docs Editor | ${documentTitle}`;
-  }, [documentTitle]);
 
   return (
     <RoomProvider
@@ -154,7 +158,7 @@ const CollaborativeRoom = ({
       // Also fills in the page setup of existing documents the first time an editor opens them
       initialStorage={() => ({ pageSetup: new LiveObject(DEFAULT_PAGE_SETUP) })}
     >
-      <ClientSideSuspense fallback={<Loader />}>
+      <ClientSideSuspense fallback={<DocumentSkeleton title={documentTitle} />}>
         <div className="flex size-full flex-1 flex-col items-center overflow-hidden">
           <Header>
             {/* Left Zone: Breadcrumb & Editable Document Title */}
@@ -208,13 +212,11 @@ const CollaborativeRoom = ({
               <ActiveCollaborators />
               <ShareModal
                 roomId={roomId}
-                collaborators={users}
+                collaboratorsPromise={usersPromise}
                 creatorId={roomMetadata.creatorId}
                 currentUserType={currentUserType}
               />
-              <NotificationsErrorBoundary>
-                <Notifications />
-              </NotificationsErrorBoundary>
+              <Notifications />
               <ToggleTheme isEditor />
               <Show when="signed-out">
                 <SignInButton />

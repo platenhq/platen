@@ -797,7 +797,7 @@ function ImageComponent({
         {isFocused && (
           <div
             ref={toolbarRef}
-            className="border-border/60 text-foreground absolute -bottom-11 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-lg border bg-white px-2 py-1 shadow-lg select-none dark:bg-zinc-900 print:hidden"
+            className="border-border/60 text-foreground bg-surface absolute -bottom-11 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-lg border px-2 py-1 shadow-lg select-none print:hidden"
             onMouseDown={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -820,7 +820,7 @@ function ImageComponent({
                   className={`flex size-6.5 cursor-pointer items-center justify-center rounded transition-colors ${
                     alignment === a
                       ? "bg-primary/15 text-primary"
-                      : "text-muted-foreground hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                      : "text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                   }`}
                 >
                   <Icon className="size-3.5" />
@@ -842,7 +842,7 @@ function ImageComponent({
               className={`flex size-6.5 cursor-pointer items-center justify-center rounded transition-colors ${
                 objectFit === "fill"
                   ? "bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                  : "text-muted-foreground hover:bg-surface-hover hover:text-foreground"
               }`}
             >
               <Square className="size-3.5" />
@@ -860,7 +860,7 @@ function ImageComponent({
               className={`flex size-6.5 cursor-pointer items-center justify-center rounded transition-colors ${
                 objectFit === "contain"
                   ? "bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                  : "text-muted-foreground hover:bg-surface-hover hover:text-foreground"
               }`}
             >
               <Minimize2 className="size-3.5" />
@@ -878,7 +878,7 @@ function ImageComponent({
               className={`flex size-6.5 cursor-pointer items-center justify-center rounded transition-colors ${
                 objectFit === "cover"
                   ? "bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                  : "text-muted-foreground hover:bg-surface-hover hover:text-foreground"
               }`}
             >
               <Maximize2 className="size-3.5" />

@@ -242,8 +242,8 @@ export function BulletedListDropdown({
                   className={cn(
                     "flex flex-col rounded-md border p-2 text-left transition-all",
                     isSelected
-                      ? "border-blue-600 bg-blue-50/80 ring-1 ring-blue-500 dark:bg-blue-950/40"
-                      : "hover:bg-surface-hover/70 border-slate-200/80 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700",
+                      ? "border-primary bg-primary/10 ring-primary ring-1"
+                      : "hover:bg-surface-hover/70 border-border hover:border-border-hover",
                   )}
                 >
                   <div className="space-y-1.5 py-0.5">
@@ -259,12 +259,7 @@ export function BulletedListDropdown({
                         <span className="text-foreground w-2.5 shrink-0 text-center text-[10px]">
                           {lvl.sym}
                         </span>
-                        <span
-                          className={cn(
-                            "h-1 rounded-full bg-slate-300 dark:bg-slate-600",
-                            lvl.width,
-                          )}
-                        />
+                        <span className={cn("bg-border-hover h-1 rounded-full", lvl.width)} />
                       </div>
                     ))}
                   </div>
@@ -358,8 +353,8 @@ export function NumberedListDropdown({
                   className={cn(
                     "flex flex-col rounded-md border p-2 text-left transition-all",
                     isSelected
-                      ? "border-blue-600 bg-blue-50/80 ring-1 ring-blue-500 dark:bg-blue-950/40"
-                      : "hover:bg-surface-hover/70 border-slate-200/80 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700",
+                      ? "border-primary bg-primary/10 ring-primary ring-1"
+                      : "hover:bg-surface-hover/70 border-border hover:border-border-hover",
                   )}
                 >
                   <div className="space-y-1 py-0.5">
@@ -375,12 +370,7 @@ export function NumberedListDropdown({
                         <span className="text-foreground min-w-3 shrink-0 text-right font-mono text-[9px]">
                           {line.prefix}
                         </span>
-                        <span
-                          className={cn(
-                            "h-1 rounded-full bg-slate-300 dark:bg-slate-600",
-                            line.width,
-                          )}
-                        />
+                        <span className={cn("bg-border-hover h-1 rounded-full", line.width)} />
                       </div>
                     ))}
                   </div>
@@ -463,20 +453,20 @@ export function ChecklistButton({ disabled = false }: { disabled?: boolean }): R
               className={cn(
                 "flex flex-col rounded-md border p-2.5 text-left transition-all",
                 isCheckActive && selectedCheckType === "standard"
-                  ? "border-blue-600 bg-blue-50/80 ring-1 ring-blue-500 dark:bg-blue-950/40"
-                  : "hover:bg-surface-hover/70 border-slate-200/80 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700",
+                  ? "border-primary bg-primary/10 ring-primary ring-1"
+                  : "hover:bg-surface-hover/70 border-border hover:border-border-hover",
               )}
             >
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-2xs size-3.5 shrink-0 border border-slate-500" />
-                  <span className="h-1 w-12 rounded-full bg-slate-300 dark:bg-slate-600" />
+                  <span className="rounded-2xs border-muted size-3.5 shrink-0 border" />
+                  <span className="bg-border-hover h-1 w-12 rounded-full" />
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="rounded-2xs flex size-3.5 shrink-0 items-center justify-center border border-blue-600 bg-blue-600 text-[9px] text-white">
                     ✓
                   </span>
-                  <span className="h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
+                  <span className="bg-border-hover h-1 w-10 rounded-full" />
                 </div>
               </div>
             </button>
@@ -489,22 +479,22 @@ export function ChecklistButton({ disabled = false }: { disabled?: boolean }): R
               className={cn(
                 "flex flex-col rounded-md border p-2.5 text-left transition-all",
                 isCheckActive && selectedCheckType === "strikethrough"
-                  ? "border-blue-600 bg-blue-50/80 ring-1 ring-blue-500 dark:bg-blue-950/40"
-                  : "hover:bg-surface-hover/70 border-slate-200/80 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700",
+                  ? "border-primary bg-primary/10 ring-primary ring-1"
+                  : "hover:bg-surface-hover/70 border-border hover:border-border-hover",
               )}
             >
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-2xs size-3.5 shrink-0 border border-slate-500" />
-                  <span className="h-1 w-12 rounded-full bg-slate-300 dark:bg-slate-600" />
+                  <span className="rounded-2xs border-muted size-3.5 shrink-0 border" />
+                  <span className="bg-border-hover h-1 w-12 rounded-full" />
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="rounded-2xs flex size-3.5 shrink-0 items-center justify-center border border-blue-600 bg-blue-600 text-[9px] text-white">
                     ✓
                   </span>
                   <div className="relative flex items-center">
-                    <span className="h-1 w-10 rounded-full bg-slate-300 opacity-60 dark:bg-slate-600" />
-                    <span className="absolute inset-x-0 h-px bg-slate-500 dark:bg-slate-400" />
+                    <span className="bg-border-hover h-1 w-10 rounded-full opacity-60" />
+                    <span className="bg-muted absolute inset-x-0 h-px" />
                   </div>
                 </div>
               </div>

@@ -386,16 +386,33 @@ pre::-webkit-scrollbar-thumb {
   background-color: #c2e7ff;
 }
 
-.dark .editor-tableCell {
-  border-color: #334155;
-}
+@media screen {
+  .dark .editor-tableCell {
+    border-color: #5f5f5f;
+  }
 
-.dark .editor-tableCellHeader {
-  background-color: #1e293b;
-}
+  /* Black borders saved on a cell are the light theme's default, unreadable on the dark page */
+  .dark
+    :is(.editor-input, .document-thumbnail)
+    :is(td, th):is(
+      [style*="solid black"],
+      [style*="solid rgb(0, 0, 0)"],
+      [style*="border-color: black"],
+      [style*="border-color:black"],
+      [style*="border-color: rgb(0, 0, 0)"],
+      [style*="border-color:rgb(0, 0, 0)"],
+      [style*="border-color:#000"]
+    ) {
+    border-color: #5f5f5f !important;
+  }
 
-.dark .editor-tableCellSelected {
-  background-color: #1e3a5f;
+  .dark .editor-tableCellHeader {
+    background-color: #333333;
+  }
+
+  .dark .editor-tableCellSelected {
+    background-color: #17414d;
+  }
 }
 
 /* Table Cell Resizer interactive drag handles */
@@ -461,7 +478,7 @@ pre::-webkit-scrollbar-thumb {
 }
 
 .dark .page-sheet {
-  border-color: #1e293b;
+  border-color: var(--border);
   box-shadow:
     0 4px 6px -1px rgba(0, 0, 0, 0.3),
     0 2px 4px -2px rgba(0, 0, 0, 0.3);
@@ -482,7 +499,7 @@ pre::-webkit-scrollbar-thumb {
 }
 
 .dark .page-canvas {
-  border-color: #1e293b;
+  border-color: var(--border);
   box-shadow:
     0 4px 6px -1px rgba(0, 0, 0, 0.3),
     0 2px 4px -2px rgba(0, 0, 0, 0.3);

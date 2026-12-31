@@ -8,11 +8,13 @@ import { documents, users } from "./schema";
  * here is best-effort: a database failure is logged and never fails the user's action. Reads
  * return nothing on failure, and callers fall back to what Liveblocks provides.
  */
-async function bestEffort(label: string, write: () => Promise<unknown>): Promise<void> {
+async function bestEffort(label: string, write: () => Promise<unknown>): Promise<boolean> {
   try {
     await write();
+    return true;
   } catch (error) {
     console.error(`[db] ${label} failed: ${describeDbError(error)}`);
+    return false;
   }
 }
 
@@ -75,16 +77,17 @@ export interface DocumentSnapshot {
  * Stores the latest snapshot of a document, creating its row if the backfill has not run yet.
  * An empty snapshot never replaces a non-empty one: a document saved before it finished loading
  * looks empty, and overwriting would lose the stored copy. A document emptied on purpose keeps
- * its last non-empty snapshot until it gets content again.
+ * its last non-empty snapshot until it gets content again. Returns false when the write failed, so
+ * the editor can send it again.
  */
 export async function saveDocumentSnapshotRow(
   room: { id: string; title: string; ownerEmail: string },
   snapshot: DocumentSnapshot,
-): Promise<void> {
+): Promise<boolean> {
   const db = getDb();
-  if (!db) return;
+  if (!db) return true;
 
-  await bestEffort("saving a document snapshot", async () => {
+  return bestEffort("saving a document snapshot", async () => {
     if (!snapshot.contentText.trim()) {
       const [existing] = await db
         .select({ contentText: documents.contentText })

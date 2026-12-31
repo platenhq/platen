@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import Header from "@/components/shared/Header";
 import Notifications from "@/components/liveblocks/Notifications";
-import NotificationsErrorBoundary from "@/components/liveblocks/NotificationsErrorBoundary";
 import ClerkSignedInUserButton from "@/components/shared/ClerkSignedInUserButton";
 import { ToggleTheme } from "@/components/shared/ToggleTheme";
 import NewDocumentSection from "@/components/home/NewDocumentSection";
@@ -19,9 +18,10 @@ interface HomeDashboardProps {
   userId: string;
   email: string;
   documents: DashboardDocument[];
+  viewMode?: "grid" | "list";
 }
 
-export const HomeDashboard = ({ userId, email, documents }: HomeDashboardProps) => {
+export const HomeDashboard = ({ userId, email, documents, viewMode }: HomeDashboardProps) => {
   const [searchQuery, setSearchQuery] = useState("");
   // Server results for one query: an excerpt per matching document, empty for title-only matches
   const [searchResults, setSearchResults] = useState<{
@@ -66,7 +66,7 @@ export const HomeDashboard = ({ userId, email, documents }: HomeDashboardProps) 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search documents..."
-              className="border-border bg-surface-secondary/60 text-foreground placeholder:text-muted focus:border-primary focus:bg-surface focus:ring-primary/20 h-10 w-full rounded-full border pr-9 pl-10 text-sm transition-all focus:ring-2 focus:outline-none dark:bg-slate-900/80"
+              className="border-border bg-surface-secondary/60 text-foreground placeholder:text-muted focus:border-primary focus:bg-surface focus:ring-primary/20 h-10 w-full rounded-full border pr-9 pl-10 text-sm transition-all focus:ring-2 focus:outline-none"
             />
             {searchQuery && (
               <button
@@ -83,9 +83,7 @@ export const HomeDashboard = ({ userId, email, documents }: HomeDashboardProps) 
 
         {/* Right Navigation & Profile */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <NotificationsErrorBoundary>
-            <Notifications />
-          </NotificationsErrorBoundary>
+          <Notifications />
           <ToggleTheme />
           <ClerkSignedInUserButton />
         </div>
@@ -96,6 +94,7 @@ export const HomeDashboard = ({ userId, email, documents }: HomeDashboardProps) 
 
       {/* Recent Documents Grid / List */}
       <HomeDocumentGrid
+        initialViewMode={viewMode}
         documents={documents}
         searchQuery={searchQuery}
         searchExcerpts={searchExcerpts}

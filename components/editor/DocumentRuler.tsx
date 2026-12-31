@@ -94,7 +94,7 @@ export const DocumentRuler: React.FC<DocumentRulerProps> = ({
                   {tick.inchNumber}
                 </span>
               )}
-            <span className={`w-px bg-slate-400 dark:bg-slate-500 ${tick.height}`} />
+            <span className={`bg-muted-foreground w-px ${tick.height}`} />
           </div>
         ))}
       </div>

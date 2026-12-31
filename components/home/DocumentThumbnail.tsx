@@ -38,6 +38,16 @@ function restoreBlankLines(content: HTMLElement): void {
 }
 
 /**
+ * Loads the original of an image whose small copy failed, as when the server could not fetch it in
+ * time. Originals are left alone, so an image that is gone is tried only once more.
+ */
+function loadOriginal(image: HTMLImageElement): void {
+  const { pathname, searchParams } = new URL(image.src, window.location.href);
+  const original = pathname === "/_next/image" ? searchParams.get("url") : null;
+  if (original) image.src = original;
+}
+
+/**
  * Hides what belongs to the next page: a block kept whole that crosses the bottom of the page, the
  * lines of text that don't fit, and everything after them.
  */
@@ -99,15 +109,26 @@ export const DocumentThumbnail = ({
     restoreBlankLines(content);
     const update = () => hideNextPage(content);
     update();
+    const onError = ({ target }: Event) => {
+      if (target instanceof HTMLImageElement) loadOriginal(target);
+    };
     content.addEventListener("load", update, true);
-    return () => content.removeEventListener("load", update, true);
+    content.addEventListener("error", onError, true);
+    // Images that failed before this ran
+    for (const image of content.querySelectorAll("img")) {
+      if (image.complete && image.naturalWidth === 0) loadOriginal(image);
+    }
+    return () => {
+      content.removeEventListener("load", update, true);
+      content.removeEventListener("error", onError, true);
+    };
   }, [html, page, margin]);
 
   return (
     <div
       ref={frameRef}
       aria-hidden
-      className="document-thumbnail bg-surface pointer-events-none relative w-full overflow-hidden select-none"
+      className="document-thumbnail bg-page pointer-events-none relative w-full overflow-hidden select-none"
       style={{ aspectRatio: `${page.width} / ${page.height}` }}
     >
       <div

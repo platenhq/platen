@@ -1,6 +1,14 @@
-import { clerkMiddleware } from "@clerk/nextjs/server";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
-export default clerkMiddleware();
+const isPrivatePage = createRouteMatcher(["/", "/documents(.*)"]);
+
+export default clerkMiddleware(async (auth, request) => {
+  // Redirecting here, before the page starts, means its loading screen never shows to someone
+  // signed out. Pages and actions still check access themselves.
+  if (request.method !== "GET" || !isPrivatePage(request)) return;
+  const { userId, redirectToSignIn } = await auth();
+  if (!userId) return redirectToSignIn({ returnBackUrl: request.url });
+});
 
 export const config = {
   matcher: [

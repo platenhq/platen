@@ -1,25 +1,46 @@
 "use client";
 
-import React from "react";
+import dynamic from "next/dynamic";
+import { Bell } from "lucide-react";
+import { ClientSideSuspense, useUnreadInboxNotificationsCount } from "@liveblocks/react/suspense";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Bell } from "lucide-react";
-import {
-  useInboxNotifications,
-  useUnreadInboxNotificationsCount,
-} from "@liveblocks/react/suspense";
-import { InboxNotification, InboxNotificationList, LiveblocksUiConfig } from "@liveblocks/react-ui";
-import Image from "next/image";
+import NotificationsErrorBoundary from "./NotificationsErrorBoundary";
 
-const Notifications = () => {
-  const { inboxNotifications } = useInboxNotifications();
+/** Placeholder rows in the shape of notifications, while the list downloads and then loads. */
+const NotificationsSkeleton = () => (
+  <div role="status" aria-label="Loading notifications" className="flex flex-col gap-2">
+    {[0, 1, 2].map((row) => (
+      <div
+        key={row}
+        className="border-border flex animate-pulse items-center gap-3 rounded border p-3 motion-reduce:animate-none"
+      >
+        <div className="bg-surface-secondary size-9 shrink-0 rounded-full" />
+        <div className="flex flex-1 flex-col gap-2">
+          <div className="bg-surface-secondary h-3.5 w-4/5 rounded" />
+          <div className="bg-surface-secondary h-3 w-1/3 rounded" />
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
+const loadPanel = () => import("./NotificationsPanel");
+
+// `loading` also covers the panel's own wait for Liveblocks, not only its download
+const NotificationsPanel = dynamic(loadPanel, { ssr: false, loading: NotificationsSkeleton });
+
+const NotificationsPopover = () => {
   const { count } = useUnreadInboxNotificationsCount();
-
-  const unreadNotifications = inboxNotifications.filter((notification) => !notification.readAt);
 
   return (
     <Popover>
-      <PopoverTrigger className="text-foreground hover:bg-surface-hover relative flex size-10 items-center justify-center rounded-lg transition-colors">
+      <PopoverTrigger
+        aria-label="Notifications"
+        // Starts the download before the click, so the list is often ready when it opens
+        onPointerEnter={() => void loadPanel()}
+        className="text-foreground hover:bg-surface-hover relative flex size-10 items-center justify-center rounded-lg transition-colors"
+      >
         <Bell className="size-5" />
 
         {count > 0 && (
@@ -28,69 +49,27 @@ const Notifications = () => {
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="border-border bg-surface ml-3 flex w-full max-w-87.5 flex-col gap-2 shadow-lg sm:max-w-115"
+        className="border-border bg-surface ml-3 flex w-87.5 max-w-[calc(100vw-1.5rem)] flex-col gap-2 shadow-lg sm:w-115"
       >
-        <LiveblocksUiConfig
-          overrides={{
-            INBOX_NOTIFICATION_TEXT_MENTION: (user: React.ReactNode) => <>{user} mentioned you.</>,
-          }}
-        >
-          <InboxNotificationList className="flex flex-col gap-2">
-            {unreadNotifications.length === 0 && (
-              <p className="text-muted p-2 text-center text-sm">No new notifications</p>
-            )}
-            {unreadNotifications.length > 0 &&
-              unreadNotifications.map((notification) => (
-                <InboxNotification
-                  key={notification.id}
-                  inboxNotification={notification}
-                  className="border-border bg-surface-hover text-foreground flex flex-col gap-2 rounded border py-3 sm:flex-row md:gap-3"
-                  href={`/documents/${notification.roomId}`}
-                  showActions={false}
-                  kinds={{
-                    thread: (props) => (
-                      <InboxNotification.Thread
-                        {...props}
-                        showActions={false}
-                        showRoomName={true}
-                      />
-                    ),
-                    textMention: (props) => (
-                      <InboxNotification.TextMention {...props} showRoomName={false} />
-                    ),
-                    $documentAccess: (props) => (
-                      <InboxNotification.Custom
-                        {...props}
-                        title={
-                          <p className="text-sm">
-                            {props.inboxNotification.activities[0].data.title}
-                          </p>
-                        }
-                        aside={
-                          <InboxNotification.Icon className="bg-transparent">
-                            <Image
-                              src={
-                                (props.inboxNotification.activities[0].data.avatar as string) || ""
-                              }
-                              alt="avatar"
-                              width={36}
-                              height={36}
-                              className="rounded-full"
-                            />
-                          </InboxNotification.Icon>
-                        }
-                      >
-                        {props.children}
-                      </InboxNotification.Custom>
-                    ),
-                  }}
-                />
-              ))}
-          </InboxNotificationList>
-        </LiveblocksUiConfig>
+        <NotificationsPanel />
       </PopoverContent>
     </Popover>
   );
 };
+
+/** The notifications bell. Waits for Liveblocks on its own, so the rest of the page does not. */
+const Notifications = () => (
+  <NotificationsErrorBoundary>
+    <ClientSideSuspense
+      fallback={
+        <div className="text-muted flex size-10 items-center justify-center">
+          <Bell className="size-5" />
+        </div>
+      }
+    >
+      <NotificationsPopover />
+    </ClientSideSuspense>
+  </NotificationsErrorBoundary>
+);
 
 export default Notifications;

@@ -5,7 +5,7 @@ import DocumentCard, { LIST_COLUMNS } from "@/components/home/DocumentCard";
 import SortDropdown, { SortOption } from "@/components/home/SortDropdown";
 import { LayoutGrid, List, FileText, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, VIEW_MODE_COOKIE } from "@/lib/utils";
 
 type DocumentTab = "all" | "owned" | "shared";
 
@@ -22,7 +22,13 @@ const TABS: { value: DocumentTab; label: string; empty: string }[] = [
 const inTab = (doc: DashboardDocument, tab: DocumentTab) =>
   tab === "all" || (tab === "owned") === doc.isOwner;
 
+const saveViewMode = (mode: "grid" | "list") => {
+  document.cookie = `${VIEW_MODE_COOKIE}=${mode}; path=/; max-age=31536000; samesite=lax`;
+};
+
 interface HomeDocumentGridProps {
+  /** The saved layout, or undefined when none was chosen in this browser. */
+  initialViewMode?: "grid" | "list";
   documents: DashboardDocument[];
   searchQuery: string;
   /**
@@ -34,34 +40,34 @@ interface HomeDocumentGridProps {
 }
 
 export const HomeDocumentGrid = ({
+  initialViewMode,
   documents,
   searchQuery,
   searchExcerpts,
   onClearSearch,
 }: HomeDocumentGridProps) => {
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "list">(initialViewMode ?? "grid");
   const [sortBy, setSortBy] = useState<SortOption>("modified_desc");
   const [tab, setTab] = useState<DocumentTab>("all");
 
-  // Load view mode preference from localStorage
+  // The choice is kept in a cookie so the server draws the right layout; earlier choices are in
+  // localStorage and move over here
   useEffect(() => {
+    if (initialViewMode) return;
     try {
       const savedMode = localStorage.getItem("docs-editor-view-mode");
       if (savedMode === "grid" || savedMode === "list") {
         setViewMode(savedMode);
+        saveViewMode(savedMode);
       }
     } catch {
       // Ignore localStorage errors in private mode
     }
-  }, []);
+  }, [initialViewMode]);
 
   const handleToggleView = (mode: "grid" | "list") => {
     setViewMode(mode);
-    try {
-      localStorage.setItem("docs-editor-view-mode", mode);
-    } catch {
-      // Ignore
-    }
+    saveViewMode(mode);
   };
 
   // Documents matching the search, before the tab is applied, so each tab can show its count
@@ -134,7 +140,7 @@ export const HomeDocumentGrid = ({
                 onClick={() => handleToggleView("grid")}
                 className={`h-7 w-8 rounded-md p-0 ${
                   viewMode === "grid"
-                    ? "bg-surface-secondary text-primary dark:bg-slate-800"
+                    ? "bg-surface-secondary text-primary"
                     : "text-muted hover:text-foreground"
                 }`}
                 title="Grid view"
@@ -147,7 +153,7 @@ export const HomeDocumentGrid = ({
                 onClick={() => handleToggleView("list")}
                 className={`h-7 w-8 rounded-md p-0 ${
                   viewMode === "list"
-                    ? "bg-surface-secondary text-primary dark:bg-slate-800"
+                    ? "bg-surface-secondary text-primary"
                     : "text-muted hover:text-foreground"
                 }`}
                 title="List view"

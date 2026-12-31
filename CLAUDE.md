@@ -95,7 +95,29 @@
   opening blocks and the page setup) to the database. All stored HTML is sanitized on the server
   (`lib/html/sanitize.ts`, an allowlist of what the editor produces); new editor classes or
   inline styles must be added there or they are dropped from saved HTML.
-- **Dashboard**: `app/(root)/page.tsx` lists every room the user can open from Liveblocks (the
+- **Expired sessions**: Clerk's cookie lasts about a minute and is renewed late in idle tabs, so an
+  action can be refused as "Not signed in". Editor saves (snapshot, title) go through
+  `retrySignedIn` (`lib/retry-signed-in.ts`). A snapshot stays marked unsaved in `localStorage`
+  until a save is confirmed, and is sent again when the document is next opened.
+- **Loading**: `app/Provider.tsx` renders pages on the server; never hold the whole app back there.
+  Components that wait for Liveblocks outside a room get their own `ClientSideSuspense` (as
+  `Notifications` does). Waiting screens are `DocumentSkeleton` and `DashboardSkeleton`, with
+  `Loader` (the logo over a moving line) where there is nothing to draw yet.
+- **Theme on load**: `lib/theme-script.ts` sets the theme in the page head, before the first paint.
+  Never put a colour transition on `body`: a slow load then fades from white to dark.
+- **Signed-out visitors**: `middleware.ts` redirects them from private pages before anything renders;
+  add new private pages to its list. After signing out, `app/Provider.tsx` shows the logo and
+  opens the sign-in page in place; never reload there, it races Clerk and flashes white.
+- **Brand**: `components/shared/Logo.tsx` in the app, files in `public/brand/`, favicon and link
+  preview in `app/`. The name is set in Outfit and outlined. Dark mode is neutral charcoal; the
+  document page has its own colour, `bg-page`, lighter than the panels.
+- **Sign-in**: Google and GitHub open in a popup (`oauthFlow="popup"`), so the tab never leaves the
+  app. `components/shared/AuthFrame.tsx` shows the logo whenever Clerk's card is not on screen.
+- **Thumbnail images**: `lib/html/thumbnail-images.ts` points uploaded images at small copies from
+  Next's image route when the dashboard loads; saved HTML keeps the original address. Only this
+  app's Blob store is allowed (`lib/blob-host.ts`). Whatever still saves as someone leaves a
+  document calls `refreshDashboard` when done, or the dashboard shows the old title or thumbnail.
+- **Dashboard**: `app/(root)/(dashboard)/page.tsx` lists every room the user can open from Liveblocks (the
   source of access) and joins each with its database row for the thumbnail and the last-modified
   time. `DocumentThumbnail` renders the saved opening blocks at the document's paper size with
   the editor CSS, scaled to the card. Search (`searchDocuments`) runs Postgres full-text search

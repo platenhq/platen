@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import Image from "next/image";
+import Logo from "@/components/shared/Logo";
 import Link from "next/link";
 
 const Header = ({ children, className }: HeaderProps) => {
@@ -12,12 +12,10 @@ const Header = ({ children, className }: HeaderProps) => {
     >
       <Link
         href="/"
-        className="flex shrink-0 items-center gap-1.5 transition-opacity hover:opacity-90"
+        className="text-foreground flex shrink-0 items-center transition-opacity hover:opacity-90"
       >
-        <Image src="/assets/images/logo.png" alt="Platen Logo" width={32} height={32} />
-        <span className="text-foreground hidden font-bold tracking-tight sm:inline-block">
-          Platen
-        </span>
+        <Logo className="h-8 sm:hidden" />
+        <Logo withName className="hidden h-8 sm:block" />
       </Link>
       {children}
     </header>

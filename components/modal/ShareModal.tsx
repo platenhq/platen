@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, use, useState } from "react";
 import { useSelf } from "@liveblocks/react/suspense";
 import {
   Dialog,
@@ -17,9 +17,49 @@ import UserTypeSelector from "@/components/shared/UserTypeSelector";
 import Collaborator from "@/components/collaborators/Collaborator";
 import { updateDocumentAccess } from "@/lib/actions/room.actions";
 
+interface PeopleWithAccessProps {
+  roomId: string;
+  collaboratorsPromise: Promise<User[]>;
+  creatorId: string;
+  user: User;
+}
+
+const PeopleWithAccess = ({
+  roomId,
+  collaboratorsPromise,
+  creatorId,
+  user,
+}: PeopleWithAccessProps) => {
+  const collaborators = use(collaboratorsPromise);
+
+  return (
+    <div className="flex flex-col gap-2 pt-1">
+      <div className="flex items-center justify-between">
+        <p className="text-foreground text-xs font-semibold">People with access</p>
+        <span className="bg-surface-secondary text-muted rounded-full px-2 py-0.5 text-[11px] font-medium">
+          {collaborators.length}
+        </span>
+      </div>
+
+      <ul className="divide-border/50 flex max-h-56 flex-col divide-y overflow-y-auto pr-1">
+        {collaborators.map((collaborator) => (
+          <Collaborator
+            key={collaborator.id}
+            roomId={roomId}
+            email={collaborator.email}
+            collaborator={collaborator}
+            creatorId={creatorId}
+            user={user}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+};
+
 const ShareModal = ({
   roomId,
-  collaborators,
+  collaboratorsPromise,
   creatorId,
   currentUserType,
 }: ShareDocumentDialogProps) => {
@@ -166,28 +206,14 @@ const ShareModal = ({
           </Button>
         </div>
 
-        {/* Collaborators List */}
-        <div className="flex flex-col gap-2 pt-1">
-          <div className="flex items-center justify-between">
-            <p className="text-foreground text-xs font-semibold">People with access</p>
-            <span className="bg-surface-secondary text-muted rounded-full px-2 py-0.5 text-[11px] font-medium">
-              {collaborators.length}
-            </span>
-          </div>
-
-          <ul className="divide-border/50 flex max-h-56 flex-col divide-y overflow-y-auto pr-1">
-            {collaborators.map((collaborator) => (
-              <Collaborator
-                key={collaborator.id}
-                roomId={roomId}
-                email={collaborator.email}
-                collaborator={collaborator}
-                creatorId={creatorId}
-                user={user.info}
-              />
-            ))}
-          </ul>
-        </div>
+        <Suspense fallback={<p className="text-muted text-xs">Loading people with access...</p>}>
+          <PeopleWithAccess
+            roomId={roomId}
+            collaboratorsPromise={collaboratorsPromise}
+            creatorId={creatorId}
+            user={user.info}
+          />
+        </Suspense>
       </DialogContent>
     </Dialog>
   );
