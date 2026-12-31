@@ -142,7 +142,7 @@ export function TableBorderTargetSelector({
             e.stopPropagation();
             onTargetChange("cell");
           }}
-          className="hover:bg-surface/50 hover:text-foreground data-[active=true]:border-border/80 data-[active=true]:bg-surface data-[active=true]:text-foreground flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-all outline-none select-none focus:outline-none data-[active=true]:border data-[active=true]:font-semibold data-[active=true]:shadow-xs dark:text-slate-400"
+          className="hover:bg-surface/50 hover:text-foreground data-[active=true]:border-border/80 data-[active=true]:bg-surface data-[active=true]:text-foreground text-muted flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all outline-none select-none focus:outline-none data-[active=true]:border data-[active=true]:font-semibold data-[active=true]:shadow-xs"
         >
           <Square className="size-4 shrink-0" />
           <span className="whitespace-nowrap">
@@ -158,7 +158,7 @@ export function TableBorderTargetSelector({
             e.stopPropagation();
             onTargetChange("table");
           }}
-          className="hover:bg-surface/50 hover:text-foreground data-[active=true]:border-border/80 data-[active=true]:bg-surface data-[active=true]:text-foreground flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-all outline-none select-none focus:outline-none data-[active=true]:border data-[active=true]:font-semibold data-[active=true]:shadow-xs dark:text-slate-400"
+          className="hover:bg-surface/50 hover:text-foreground data-[active=true]:border-border/80 data-[active=true]:bg-surface data-[active=true]:text-foreground text-muted flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all outline-none select-none focus:outline-none data-[active=true]:border data-[active=true]:font-semibold data-[active=true]:shadow-xs"
         >
           <TableIcon className="size-4 shrink-0" />
           <span className="whitespace-nowrap">Entire Table</span>

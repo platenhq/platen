@@ -186,7 +186,7 @@ export default function CustomColorPicker({
             onClick={() => handleSelect(null)}
             className={`hover:bg-muted flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors ${
               !currentColor || currentColor === "transparent" || currentColor === "none"
-                ? "bg-blue-50 font-medium text-blue-600 dark:bg-blue-950/40 dark:text-blue-400"
+                ? "bg-primary/10 text-primary font-medium"
                 : "text-foreground"
             }`}
           >
@@ -212,9 +212,7 @@ export default function CustomColorPicker({
                   className={cn(
                     "flex shrink-0 cursor-pointer items-center justify-center rounded-sm border transition-transform hover:z-10 hover:scale-115 focus:outline-none",
                     swatchSizeClass,
-                    color === "#ffffff"
-                      ? "border-slate-300 dark:border-slate-600"
-                      : "border-transparent",
+                    color === "#ffffff" ? "border-border-hover" : "border-transparent",
                   )}
                   style={{ backgroundColor: color }}
                 >
@@ -264,7 +262,7 @@ export default function CustomColorPicker({
               title={color}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleSelect(color)}
-              className="size-5 rounded-full border border-slate-300 transition-transform hover:scale-115 dark:border-slate-600"
+              className="border-border-hover size-5 rounded-full border transition-transform hover:scale-115"
               style={{ backgroundColor: color }}
             />
           ))}

@@ -64,19 +64,19 @@
 /* Screen-only, so printed documents keep the light tokens from :root */
 @media screen {
   .dark {
-    /* Dark Mode Slate/Obsidian Palette */
-    --background: #090d16;
-    --foreground: #f8fafc;
-    --surface: #0f172a;
-    --surface-hover: #1e293b;
-    --surface-secondary: #161f30;
+    /* Neutral charcoal: a near-black desk, lighter panels, and the page lightest of all */
+    --background: #141414;
+    --foreground: #f5f5f5;
+    --surface: #1f1f1f;
+    --surface-hover: #303030;
+    --surface-secondary: #2a2a2a;
     /* Dark canvas surface (thumbnail previews, section bands) */
-    --surface-canvas: #0b1322;
-    --surface-canvas-hover: #0f172a;
+    --surface-canvas: #141414;
+    --surface-canvas-hover: #1a1a1a;
 
     /* Elevated Dark Borders */
-    --border: #1e293b;
-    --border-hover: #334155;
+    --border: #363636;
+    --border-hover: #4d4d4d;
 
     /* Brand Accents */
     --primary: #00afdb;
@@ -85,13 +85,13 @@
     --accent: #38bdf8;
 
     /* Text & Feedback */
-    --muted: #94a3b8;
-    --muted-foreground: #64748b;
+    --muted: #ababab;
+    --muted-foreground: #999999;
     --destructive: #ef4444;
     --destructive-foreground: #ffffff;
 
     /* Document Page Layout Dark */
-    --page-bg: #0f172a;
+    --page-bg: #262626;
     --page-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.3);
   }
 }
@@ -116,6 +116,8 @@
   --color-surface-secondary: var(--surface-secondary);
   --color-surface-canvas: var(--surface-canvas);
   --color-surface-canvas-hover: var(--surface-canvas-hover);
+  /* The document page, lighter than the panels around it in dark mode */
+  --color-page: var(--page-bg);
   --color-border: var(--border);
   --color-border-hover: var(--border-hover);
 
@@ -135,13 +137,6 @@
 
   --color-red-400: #dd4f56;
   --color-red-500: #dc4349;
-
-  --color-dark-100: #09111f;
-  --color-dark-200: #0b1527;
-  --color-dark-300: #0f1c34;
-  --color-dark-350: #12213b;
-  --color-dark-400: #27344d;
-  --color-dark-500: #2e3d5b;
 
   --shadow-sm-dark: 0 1px 3px 0px rgb(0 0 0 / 0.5);
   --shadow-md-dark: 0 2px 5px 0px rgb(0 0 0 / 0.6);
@@ -170,7 +165,7 @@
 }
 
 body {
-  @apply bg-background text-foreground transition-colors duration-150;
+  @apply bg-background text-foreground;
 }
 
 ::-webkit-scrollbar {
@@ -178,21 +173,17 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply rounded-[50px] bg-[#cbd5e1] hover:bg-[#94a3b8] dark:bg-[#334155] dark:hover:bg-[#475569];
+  @apply rounded-[50px];
+  /* Tokens, because the dark variant does not apply to scrollbar parts */
+  background-color: var(--border-hover);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted-foreground);
 }
 
 ::-webkit-scrollbar-track {
   @apply bg-transparent;
-}
-
-ul:not([class*="editor-list"]) {
-  list-style: disc;
-  list-style-type: disc;
-}
-
-ol:not([class*="editor-list"]) {
-  list-style: decimal;
-  list-style-type: decimal;
 }
 
 .hover-shadow {
@@ -251,4 +242,25 @@ ol:not([class*="editor-list"]) {
 [data-radix-dropdown-menu-content] button:focus-visible {
   outline: none !important;
   box-shadow: none !important;
+}
+
+/* The moving line under the logo while something loads */
+.loader-line {
+  animation: loader-line 1.2s ease-in-out infinite;
+}
+
+@keyframes loader-line {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-line {
+    width: 100%;
+    animation: none;
+  }
 }

@@ -2,15 +2,15 @@
 /* Screen-only: printed documents use the light colours from light-theme.css */
 @media screen {
   html.dark .editor-code {
-    background-color: #0f172a;
-    border: 1px solid #1e293b;
+    background-color: #1a1a1a;
+    border: 1px solid #363636;
     border-radius: 6px;
-    color: #f1f5f9;
+    color: #f5f5f5;
   }
 
   html.dark .editor-code:before {
-    background-color: #0b1527;
-    border-right: 1px solid #1e293b;
-    color: #64748b;
+    background-color: #141414;
+    border-right: 1px solid #363636;
+    color: #999999;
   }
 }

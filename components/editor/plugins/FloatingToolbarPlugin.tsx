@@ -106,7 +106,7 @@ function Toolbar({
         minWidth: "max-content",
       }}
     >
-      <div className="dark:shadow-md-dark flex w-full min-w-max items-center justify-center gap-2 rounded-lg border border-[#cccccc] bg-[#fdfdfd] p-1.5 shadow-md transition-colors hover:bg-[#f3f3f3] dark:border-[#444444] dark:bg-[#373737] dark:hover:bg-[#191919]">
+      <div className="dark:shadow-md-dark border-border bg-surface hover:bg-surface-hover flex w-full min-w-max items-center justify-center gap-2 rounded-lg border p-1.5 shadow-md transition-colors">
         <button
           onClick={() => {
             const isOpen = editor.dispatchCommand(OPEN_FLOATING_COMPOSER_COMMAND, undefined);

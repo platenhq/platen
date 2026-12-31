@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import "./index.css";
 
 import { $createLinkNode, $isAutoLinkNode, $isLinkNode, TOGGLE_LINK_COMMAND } from "@lexical/link";
@@ -211,13 +212,14 @@ function FloatingLinkEditor({
   return (
     <div
       ref={editorRef}
-      className="link-editor bg-[#ffffff] shadow-[0_5px_10px_#0000004d] dark:bg-[#373737] dark:shadow-[0_5px_10px_0px_rgb(0,0,0,0.8)]"
+      // Always in the document; without a link it is empty and must not draw a border or shadow
+      className={cn("link-editor", isLink && "border-border bg-surface border shadow-lg")}
     >
       {!isLink ? null : isLinkEditMode ? (
         <div className="flex w-full items-center gap-4 p-3">
           <input
             ref={inputRef}
-            className="link-input w-full bg-[#eee] text-[#111111] dark:bg-[#212121] dark:text-white"
+            className="link-input bg-surface-secondary text-foreground w-full"
             value={editedLinkUrl}
             onChange={(event) => {
               setEditedLinkUrl(event.target.value);
@@ -234,7 +236,7 @@ function FloatingLinkEditor({
               onMouseDown={preventDefault}
               onClick={handleLinkSubmission}
             >
-              <CircleCheck className="size-5 stroke-[#1e1e1e] dark:stroke-white" />
+              <CircleCheck className="stroke-foreground size-5" />
             </div>
 
             <div
@@ -246,7 +248,7 @@ function FloatingLinkEditor({
                 setIsLinkEditMode(false);
               }}
             >
-              <CircleX className="size-5 stroke-[#1e1e1e] dark:stroke-white" />
+              <CircleX className="stroke-foreground size-5" />
             </div>
           </div>
         </div>
@@ -256,7 +258,7 @@ function FloatingLinkEditor({
             href={sanitizeUrl(linkUrl)}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full text-[#0000ee] dark:text-[#216FDB]"
+            className="text-primary w-full"
           >
             {linkUrl}
           </a>
@@ -273,7 +275,7 @@ function FloatingLinkEditor({
                 setIsLinkEditMode(true);
               }}
             >
-              <PenBox className="mt-2px size-5 stroke-[#1e1e1e] dark:stroke-white" />
+              <PenBox className="mt-2px stroke-foreground size-5" />
             </div>
             <div
               className="link-trash"
@@ -284,7 +286,7 @@ function FloatingLinkEditor({
                 editor.dispatchCommand(TOGGLE_LINK_COMMAND, null);
               }}
             >
-              <Trash2 className="size-5 stroke-[#1e1e1e] dark:stroke-white" />
+              <Trash2 className="stroke-foreground size-5" />
             </div>
           </div>
         </div>

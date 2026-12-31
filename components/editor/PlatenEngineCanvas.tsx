@@ -51,8 +51,8 @@ export default function PlatenEngineCanvas({
           contentSelector=".editor-input"
           deskGutter={20}
           zoom={layout.zoomFactor}
-          sheetClassName="border-border bg-surface shadow-md dark:border-slate-800"
-          sheetStyle={{ backgroundColor: "var(--surface)" }}
+          sheetClassName="border-border bg-page shadow-md"
+          sheetStyle={{ backgroundColor: "var(--page-bg)" }}
           onPageCountChange={setEnginePageCount}
           renderFooter={(info: PageInfo) => (
             <div className="text-muted-foreground/60 flex h-full w-full items-center justify-center text-[11px] select-none">
