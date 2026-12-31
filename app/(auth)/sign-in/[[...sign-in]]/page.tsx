@@ -8,19 +8,20 @@ const SignInPage = () => {
   const { resolvedTheme } = useTheme();
 
   return (
-    <main className="flex h-screen w-full flex-col items-center justify-center gap-10">
-      <SignIn
-        appearance={{
-          theme: resolvedTheme === "dark" ? dark : undefined,
-          elements: {
-            cardBox: "border border-[#eeeeee] dark:border-[#181818] shadow-xl dark:shadow-xl-dark",
-            card: "dark:bg-[#1f1f1f] shadow-sm dark:shadow-md-dark",
-            footer: "dark:bg-[#0f0f0f]",
-            socialButtonsBlockButton: "hover:shadow-md dark:hover:shadow-sm-dark duration-300",
-          },
-        }}
-      />
-    </main>
+    <SignIn
+      // Google and GitHub open in a small window, so this page stays put instead of going blank
+      // while the browser visits them and comes back
+      oauthFlow="popup"
+      appearance={{
+        theme: resolvedTheme === "dark" ? dark : undefined,
+        elements: {
+          cardBox: "border border-border shadow-xl dark:shadow-xl-dark",
+          card: "bg-surface shadow-sm dark:shadow-md-dark",
+          footer: "bg-surface-secondary",
+          socialButtonsBlockButton: "hover:shadow-md dark:hover:shadow-sm-dark duration-300",
+        },
+      }}
+    />
   );
 };
 

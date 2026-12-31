@@ -5,6 +5,7 @@ import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import Provider from "./Provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { DEFAULT_THEME, THEME_STORAGE_KEY, themeScript } from "@/lib/theme-script";
 
 export const metadata: Metadata = {
   title: "Platen",
@@ -18,13 +19,16 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning={true}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="min-h-screen font-sans antialiased" suppressHydrationWarning={true}>
-        <ClerkProvider>
+        <ClerkProvider afterSignOutUrl="/sign-in">
           <ThemeProvider
             attribute="class"
-            defaultTheme="dark"
+            defaultTheme={DEFAULT_THEME}
             enableSystem={true}
-            storageKey="theme"
+            storageKey={THEME_STORAGE_KEY}
           >
             <Provider>{children}</Provider>
           </ThemeProvider>

@@ -63,7 +63,7 @@ declare type CollaboratorProps = {
 declare type CollaborativeRoomProps = {
   roomId: string;
   roomMetadata: RoomMetadata;
-  users: User[];
+  usersPromise: Promise<User[]>;
   currentUserType: UserType;
 };
 
@@ -91,7 +91,7 @@ declare type UserTypeSelectorParams = {
 
 declare type ShareDocumentDialogProps = {
   roomId: string;
-  collaborators: User[];
+  collaboratorsPromise: Promise<User[]>;
   creatorId: string;
   currentUserType: UserType;
 };
