@@ -160,3 +160,6 @@ export function setFloatingElemPositionForLinkEditor(
   floatingElem.style.opacity = "1";
   floatingElem.style.transform = `translate(${left}px, ${top}px)`;
 }
+
+/** Cookie holding the dashboard layout, "grid" or "list". */
+export const VIEW_MODE_COOKIE = "platen-view-mode";

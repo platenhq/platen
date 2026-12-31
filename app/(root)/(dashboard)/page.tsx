@@ -1,8 +1,10 @@
-import React from "react";
+import { cookies } from "next/headers";
 import { getDocuments } from "@/lib/actions/room.actions";
 import { getDocumentPreviews } from "@/lib/db/documents";
+import { withSmallImages } from "@/lib/html/thumbnail-images";
 import { getSessionUser } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
+import { VIEW_MODE_COOKIE } from "@/lib/utils";
 import HomeDashboard from "@/components/home/HomeDashboard";
 
 type MetadataValue = string | string[] | undefined;
@@ -33,14 +35,23 @@ const Home = async () => {
         isShared: Object.keys(usersAccesses).length > 1,
         createdAt: String(createdAt),
         modifiedAt: preview?.contentSavedAt ?? String(lastConnectionAt ?? createdAt),
-        thumbnailHtml: preview?.previewHtml ?? null,
+        thumbnailHtml: preview?.previewHtml ? withSmallImages(preview.previewHtml) : null,
         pageSize: preview?.pageSize ?? null,
         pageMargins: preview?.pageMargins ?? null,
       };
     },
   );
 
-  return <HomeDashboard userId={user.id} email={user.email} documents={documents} />;
+  const savedView = (await cookies()).get(VIEW_MODE_COOKIE)?.value;
+
+  return (
+    <HomeDashboard
+      userId={user.id}
+      email={user.email}
+      documents={documents}
+      viewMode={savedView === "grid" || savedView === "list" ? savedView : undefined}
+    />
+  );
 };
 
 export default Home;

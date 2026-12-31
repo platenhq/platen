@@ -67,14 +67,18 @@ export const DocumentCard = ({ document, searchExcerpt, viewMode }: DocumentCard
               {searchExcerpt && (
                 <SearchExcerpt excerpt={searchExcerpt} className="text-muted truncate text-xs" />
               )}
-              <p className="text-muted text-xs sm:hidden">{formattedDate}</p>
+              <p className="text-muted text-xs sm:hidden" suppressHydrationWarning>
+                {formattedDate}
+              </p>
             </div>
           </div>
 
           <p className="text-muted hidden truncate text-xs sm:block">
             {isOwner ? "me" : "Shared with me"}
           </p>
-          <p className="text-muted hidden truncate text-xs sm:block">{formattedDate}</p>
+          <p className="text-muted hidden truncate text-xs sm:block" suppressHydrationWarning>
+            {formattedDate}
+          </p>
         </Link>
 
         <div className="flex justify-end">{isOwner && <DeleteModal roomId={id} />}</div>
@@ -120,7 +124,9 @@ export const DocumentCard = ({ document, searchExcerpt, viewMode }: DocumentCard
               height={14}
               className="shrink-0 opacity-80"
             />
-            <span className="truncate">Modified {formattedDate}</span>
+            <span className="truncate" suppressHydrationWarning>
+              Modified {formattedDate}
+            </span>
           </div>
         </div>
       </Link>
