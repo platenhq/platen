@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import DocumentRuler from "./DocumentRuler";
 import PlatenEngineCanvas from "./PlatenEngineCanvas";
 import Loader from "@/components/shared/Loader";
@@ -210,10 +210,13 @@ export const EditorShell: React.FC<EditorShellProps> = ({
                 {children}
               </div>
             )}
-            <CommentThreads
-              anchored={showComments && commentsFitBesidePage}
-              left={`calc(50% + ${scaledWidth / 2 + COMMENTS_COLUMN_GAP}px)`}
-            />
+            {/* Waits for the comments on its own, so the text does not */}
+            <Suspense fallback={null}>
+              <CommentThreads
+                anchored={showComments && commentsFitBesidePage}
+                left={`calc(50% + ${scaledWidth / 2 + COMMENTS_COLUMN_GAP}px)`}
+              />
+            </Suspense>
           </div>
         </div>
       </div>
