@@ -104,6 +104,8 @@ function Toolbar({
         left: 0,
         transform: `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`,
         minWidth: "max-content",
+        // Level with comment popups: above the page and its table resize lines
+        zIndex: 2,
       }}
     >
       <div className="dark:shadow-md-dark border-border bg-surface hover:bg-surface-hover flex w-full min-w-max items-center justify-center gap-2 rounded-lg border p-1.5 shadow-md transition-colors">
