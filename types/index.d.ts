@@ -10,11 +10,6 @@ declare type HeaderProps = {
   className?: string;
 };
 
-declare type CreateDocumentParams = {
-  userId: string;
-  email: string;
-};
-
 declare type AccessType = ["room:write"] | ["room:read", "room:presence:write"];
 
 declare type RoomAccesses = Record<string, AccessType>;
