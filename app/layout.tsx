@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import "@liveblocks/react-ui/styles.css";
-import "@liveblocks/react-lexical/styles.css";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import Provider from "./Provider";

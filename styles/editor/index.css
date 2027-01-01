@@ -419,7 +419,8 @@ pre::-webkit-scrollbar-thumb {
 .TableCellResizer__resizer {
   position: absolute;
   touch-action: none;
-  z-index: 25;
+  /* Above the page, below comment popups (2) and the bars */
+  z-index: 1;
 }
 
 @media (pointer: coarse) {
@@ -431,6 +432,8 @@ pre::-webkit-scrollbar-thumb {
 
 /* -------------- PAGE CANVAS & MULTI-PAGE VIEWPORT LAYOUT --------------- */
 .editor-viewport {
+  /* Keeps the layers of everything on the page inside it, below comment popups and the bars */
+  isolation: isolate;
   background-color: var(--surface-canvas);
   scrollbar-gutter: stable;
   padding: 2rem 1rem;

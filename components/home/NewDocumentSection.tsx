@@ -2,25 +2,29 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useClerk } from "@clerk/nextjs";
 import { Plus, Loader2 } from "lucide-react";
 import { createDoc } from "@/lib/actions/room.actions";
 
-interface NewDocumentSectionProps {
-  userId: string;
-  email: string;
-}
-
-export const NewDocumentSection = ({ userId, email }: NewDocumentSectionProps) => {
+export const NewDocumentSection = () => {
   const router = useRouter();
+  const clerk = useClerk();
   const [isCreating, setIsCreating] = useState(false);
 
   const handleCreateBlankDoc = async () => {
     if (isCreating) return;
     try {
       setIsCreating(true);
-      const room = await createDoc({ userId, email });
+      let room = await createDoc();
+      if (!room) {
+        // The session cookie may have expired in an idle tab: renew it and try once more
+        await clerk.session?.getToken({ skipCache: true });
+        room = await createDoc();
+      }
       if (room?.id) {
         router.push(`/documents/${room.id}`);
+      } else {
+        setIsCreating(false);
       }
     } catch (error) {
       console.error("Error creating new document:", error);

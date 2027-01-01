@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Header from "@/components/shared/Header";
 import Notifications from "@/components/liveblocks/Notifications";
 import ClerkSignedInUserButton from "@/components/shared/ClerkSignedInUserButton";
 import { ToggleTheme } from "@/components/shared/ToggleTheme";
 import NewDocumentSection from "@/components/home/NewDocumentSection";
 import HomeDocumentGrid from "@/components/home/HomeDocumentGrid";
+import { DocumentGridSkeleton } from "@/components/home/DashboardSkeleton";
 import { searchDocuments } from "@/lib/actions/room.actions";
 import { excerptHasMatch } from "@/lib/search-excerpt";
 import { Search, X } from "lucide-react";
@@ -15,13 +16,12 @@ import { Search, X } from "lucide-react";
 const SEARCH_DELAY_MS = 250;
 
 interface HomeDashboardProps {
-  userId: string;
-  email: string;
-  documents: DashboardDocument[];
+  /** Still loading when the page is sent. */
+  documentsPromise: Promise<DashboardDocument[]>;
   viewMode?: "grid" | "list";
 }
 
-export const HomeDashboard = ({ userId, email, documents, viewMode }: HomeDashboardProps) => {
+export const HomeDashboard = ({ documentsPromise, viewMode }: HomeDashboardProps) => {
   const [searchQuery, setSearchQuery] = useState("");
   // Server results for one query: an excerpt per matching document, empty for title-only matches
   const [searchResults, setSearchResults] = useState<{
@@ -90,16 +90,18 @@ export const HomeDashboard = ({ userId, email, documents, viewMode }: HomeDashbo
       </Header>
 
       {/* "Start a new document" Section */}
-      {!searchQuery && <NewDocumentSection userId={userId} email={email} />}
+      {!searchQuery && <NewDocumentSection />}
 
       {/* Recent Documents Grid / List */}
-      <HomeDocumentGrid
-        initialViewMode={viewMode}
-        documents={documents}
-        searchQuery={searchQuery}
-        searchExcerpts={searchExcerpts}
-        onClearSearch={() => setSearchQuery("")}
-      />
+      <Suspense fallback={<DocumentGridSkeleton />}>
+        <HomeDocumentGrid
+          initialViewMode={viewMode}
+          documentsPromise={documentsPromise}
+          searchQuery={searchQuery}
+          searchExcerpts={searchExcerpts}
+          onClearSearch={() => setSearchQuery("")}
+        />
+      </Suspense>
     </main>
   );
 };

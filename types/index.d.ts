@@ -10,11 +10,6 @@ declare type HeaderProps = {
   className?: string;
 };
 
-declare type CreateDocumentParams = {
-  userId: string;
-  email: string;
-};
-
 declare type AccessType = ["room:write"] | ["room:read", "room:presence:write"];
 
 declare type RoomAccesses = Record<string, AccessType>;
@@ -47,11 +42,6 @@ declare type DashboardDocument = {
   pageMargins: string | null;
 };
 
-declare type AddDocumentBtnProps = {
-  userId: string;
-  email: string;
-};
-
 declare type CollaboratorProps = {
   roomId: string;
   email: string;
@@ -62,9 +52,14 @@ declare type CollaboratorProps = {
 
 declare type CollaborativeRoomProps = {
   roomId: string;
-  roomMetadata: RoomMetadata;
-  usersPromise: Promise<User[]>;
+  /** Still loading when the page is sent; null when there is no document the user can open. */
+  detailsPromise: Promise<DocumentDetails | null>;
+};
+
+declare type DocumentDetails = {
+  metadata: RoomMetadata;
   currentUserType: UserType;
+  usersPromise: Promise<User[]>;
 };
 
 declare type User = {

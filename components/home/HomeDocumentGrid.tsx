@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { use, useState, useEffect, useMemo } from "react";
 import DocumentCard, { LIST_COLUMNS } from "@/components/home/DocumentCard";
 import SortDropdown, { SortOption } from "@/components/home/SortDropdown";
 import { LayoutGrid, List, FileText, SearchX } from "lucide-react";
@@ -29,7 +29,7 @@ const saveViewMode = (mode: "grid" | "list") => {
 interface HomeDocumentGridProps {
   /** The saved layout, or undefined when none was chosen in this browser. */
   initialViewMode?: "grid" | "list";
-  documents: DashboardDocument[];
+  documentsPromise: Promise<DashboardDocument[]>;
   searchQuery: string;
   /**
    * Passages around matches in document text, by document id, for the current query. Null while
@@ -41,11 +41,12 @@ interface HomeDocumentGridProps {
 
 export const HomeDocumentGrid = ({
   initialViewMode,
-  documents,
+  documentsPromise,
   searchQuery,
   searchExcerpts,
   onClearSearch,
 }: HomeDocumentGridProps) => {
+  const documents = use(documentsPromise);
   const [viewMode, setViewMode] = useState<"grid" | "list">(initialViewMode ?? "grid");
   const [sortBy, setSortBy] = useState<SortOption>("modified_desc");
   const [tab, setTab] = useState<DocumentTab>("all");

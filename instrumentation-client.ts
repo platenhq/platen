@@ -4,10 +4,13 @@
 
 import * as Sentry from "@sentry/nextjs";
 
-const isProduction = process.env.NODE_ENV === "production";
+// A production build running on a developer's computer is not the live site
+const isProduction =
+  process.env.NODE_ENV === "production" &&
+  !["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
 
 Sentry.init({
-  // Development errors (often local network blips) never reach production alerts
+  // Errors on a developer's computer (often network blips) never reach production alerts
   enabled: isProduction,
   dsn: "https://4d6d7b1a01fd012f688f8a51ff6dc0b4@o4508349405134848.ingest.de.sentry.io/4508349413195856",
 

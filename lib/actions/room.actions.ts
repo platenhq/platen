@@ -19,10 +19,16 @@ import { revalidatePath } from "next/cache";
 import { getAccessType } from "@/lib/utils";
 import { redirect } from "next/navigation";
 
-export const createDoc = async ({ userId, email }: CreateDocumentParams) => {
+/** Creates a document owned by the signed-in user. Returns undefined when it could not. */
+export const createDoc = async () => {
   const roomId = nanoid();
 
   try {
+    // Never taken from the browser, which could name someone else
+    const user = await getSessionUser();
+    if (!user) throw new Error("Not signed in");
+    const { id: userId, email } = user;
+
     const metadata: RoomMetadata = {
       creatorId: userId,
       email: email,

@@ -49,7 +49,8 @@
   email. Room operations live in `lib/actions/room.actions.ts`; updates must preserve the
   metadata (`title`, `creatorId`, `email`) and `usersAccesses`.
 - **Auth**: Clerk 7 (`middleware.ts`, `<ClerkProvider>` in `app/layout.tsx`).
-- **Monitoring**: Sentry (`instrumentation*.ts`, `sentry.*.config.ts`), reduced in development.
+- **Monitoring**: Sentry (`instrumentation*.ts`, `sentry.*.config.ts`), from the live site only: off in
+  development and for production builds on localhost.
 - **Page layout**: `context/DocumentLayoutContext.tsx` owns the view mode, page size, margins
   and zoom. Paper size and margins belong to the document: they live in Liveblocks Storage
   (`pageSetup`), sync live to every collaborator, and only users with write access can change
@@ -103,6 +104,17 @@
   Components that wait for Liveblocks outside a room get their own `ClientSideSuspense` (as
   `Notifications` does). Waiting screens are `DocumentSkeleton` and `DashboardSkeleton`, with
   `Loader` (the logo over a moving line) where there is nothing to draw yet.
+- **Pages do not wait for data**: the dashboard and document pages pass their data to the client as a
+  promise, never awaited, so the page shows and the editor and room start at once. Everything inside
+  a document waits for `detailsPromise` (`RoomContent`), which is what confirms access. Do not add
+  `generateMetadata` to the document page: the dashboard prefetches it for every visible card.
+  The fallback in `CollaborativeRoom` must not suspend, or two placeholders show. The room can join
+  before a role change reaches it, so `useWriteConnection` reconnects an editor let in as a viewer.
+- **Liveblocks styles** are imported in `app/globals.css` only; a second import overrides dark mode in
+  production. Never put a border on the emoji picker: it shrinks to nothing.
+- **Layers in a document**: the page (`.editor-viewport`, isolated, so layers inside it stay inside),
+  table resize lines (1), comment popups (2), ruler (10), menu bar and toolbar (20), header (40),
+  menus and tooltips (50).
 - **Theme on load**: `lib/theme-script.ts` sets the theme in the page head, before the first paint.
   Never put a colour transition on `body`: a slow load then fades from white to dark.
 - **Signed-out visitors**: `middleware.ts` redirects them from private pages before anything renders;
