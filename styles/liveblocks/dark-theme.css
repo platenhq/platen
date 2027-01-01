@@ -69,6 +69,15 @@ html.dark .lb-elevation {
   box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.5);
 }
 
+/* The picker caps its width at the width measured inside it, so a border makes it shrink a little
+   on every measurement until nothing is left. Its edge is drawn outside instead. */
+html.dark .lb-emoji-picker {
+  border: none;
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 10px 25px -5px rgb(0 0 0 / 0.5);
+}
+
 html.dark .lb-lexical-thread-mark {
   background-color: color-mix(in srgb, var(--primary) 70%, transparent);
   color: var(--primary-foreground);

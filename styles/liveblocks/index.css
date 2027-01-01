@@ -27,6 +27,39 @@
   padding: 0 2px;
 }
 
+/* Liveblocks always opens the emoji picker upwards and only knows the window's edges, so it slid
+   behind the header. It opens below its button instead, or above when there is no room below, always
+   clear of the header, menu bar and toolbar. Short windows get a shorter picker, so one side fits. */
+.lb-emoji-picker {
+  --editor-bars-height: 146px;
+  z-index: 50;
+  block-size: min(374px, calc((100vh - var(--editor-bars-height)) / 2 - 32px));
+}
+
+@supports (position-area: bottom) {
+  .lb-root [aria-haspopup="dialog"][aria-expanded="true"] {
+    anchor-name: --emoji-picker-button;
+  }
+
+  /* The wrapper's transform is set inline, hence !important. Its inline top and left of 0 stay, and
+     are replaced by the fallback, which an !important here would block. */
+  [data-radix-popper-content-wrapper]:has(> .lb-emoji-picker) {
+    position-anchor: --emoji-picker-button;
+    position-area: bottom;
+    position-try-fallbacks: --emoji-picker-above;
+    right: 10px;
+    bottom: 10px;
+    margin-top: 6px;
+    transform: none !important;
+  }
+
+  @position-try --emoji-picker-above {
+    position-area: top;
+    inset: 156px 10px 6px;
+    margin-top: 0;
+  }
+}
+
 .lb-emoji-picker-category-header {
   background-color: #00a1c9c0;
 }
