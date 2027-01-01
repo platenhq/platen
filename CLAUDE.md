@@ -112,6 +112,9 @@
   before a role change reaches it, so `useWriteConnection` reconnects an editor let in as a viewer.
 - **Liveblocks styles** are imported in `app/globals.css` only; a second import overrides dark mode in
   production. Never put a border on the emoji picker: it shrinks to nothing.
+- **Layers in a document**: the page (`.editor-viewport`, isolated, so layers inside it stay inside),
+  table resize lines (1), comment popups (2), ruler (10), menu bar and toolbar (20), header (40),
+  menus and tooltips (50).
 - **Theme on load**: `lib/theme-script.ts` sets the theme in the page head, before the first paint.
   Never put a colour transition on `body`: a slow load then fades from white to dark.
 - **Signed-out visitors**: `middleware.ts` redirects them from private pages before anything renders;
